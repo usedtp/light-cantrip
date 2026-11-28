@@ -61,4 +61,20 @@ t("token geometry", () => {
   assert.equal(reachDistance(a, { x: 200, y: 0, width: 1, height: 1 }, 100, 5), 10, "one square gap");
   assert.equal(reachDistance(a, { x: 100, y: 0, width: 2, height: 2 }, 100, 5), 5, "large adjacent");
 });
+{
+  const { houseRule } = await import("../scripts/settings.mjs");
+  const values = {};
+  globalThis.game = { settings: { get: (m, k) => values[k] } };
+  t("house rule off while Allow house rules is off", () => {
+    values.allowHomebrew = false; values.darkOnHandChange = true;
+    assert.equal(houseRule("darkOnHandChange"), false);
+  });
+  t("house rule on only with both settings on", () => {
+    values.allowHomebrew = true; values.darkOnHandChange = false;
+    assert.equal(houseRule("darkOnHandChange"), false);
+    values.darkOnHandChange = true;
+    assert.equal(houseRule("darkOnHandChange"), true);
+  });
+  delete globalThis.game;
+}
 console.log(`light-cantrip: ${n} tests passed`);

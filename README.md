@@ -32,7 +32,8 @@ Manifest URL: `https://github.com/usedtp/light-cantrip/releases/latest/download/
 - **Containers:** inside an open container (name contains a word from the "Open containers" setting, default Quiver) it still shines. Inside any other container it is covered.
 
 ## House rules (GM settings)
-- **Goes dark when it changes hands** (default on). Dragging or trading the lit object to another character ends the Light. Firing and hand-off don't count.
+- **Allow house rules (homebrew)** (default off). While off, Light follows the 2024 PHB only and the rules below do nothing.
+- **House rule: goes dark when it changes hands** (default off). Dragging or trading the lit object to another character ends the Light. Firing and hand-off don't count.
 
 ## Reporting a problem
 - **Error / Unexpected buttons** at the bottom of every Light Cantrip chat card: cast, hit, miss, no target, ended, collect. Every card is whispered to the GM and the players who own the caster or the object.

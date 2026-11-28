@@ -1,4 +1,4 @@
-import { MODULE_ID, FLAG, cfg } from "./settings.mjs";
+import { MODULE_ID, FLAG, cfg, houseRule } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { isActiveGM, registerHandler, notifyUser } from "./net.mjs";
 import {
@@ -407,7 +407,7 @@ async function onCreateItem(item, options) {
     return;
   }
   // The lit object went to another actor.
-  if (cfg.darkOnHandChange) {
+  if (houseRule("darkOnHandChange")) {
     // The moved piece becomes a plain object. The rest of a split stack stays with the old owner.
     await strip();
     await endRecord(key, "changedHands", { restore: false });

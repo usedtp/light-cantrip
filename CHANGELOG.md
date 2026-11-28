@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+- New setting "Allow house rules (homebrew)", off by default. House rules work only while it is on.
+- "Goes dark when it changes hands" is now a house rule, off by default. By the 2024 PHB a lit object keeps shining when it changes hands. To keep the old behaviour, turn on both settings.
+- MIT LICENSE added and shipped in the release.
+
 ## 1.2.1
 - Self-test fix only. The test's "hit" shot rolled a natural 1 and its "miss" shot a natural 20, because Foundry v14 maps fixed dice the other way round. The test now checks the mapping first. The module itself was working.
 

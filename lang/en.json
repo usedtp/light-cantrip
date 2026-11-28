@@ -12,9 +12,13 @@
         "name": "Hand-off reach",
         "hint": "How close an ally must be to hand an object over, in grid units (default 5 ft = adjacent)."
       },
+      "allowHomebrew": {
+        "name": "Allow house rules (homebrew)",
+        "hint": "Off: Light follows the 2024 PHB only, and the house rules below do nothing. On: each house rule below can be turned on."
+      },
       "darkOnHandChange": {
-        "name": "Goes dark when it changes hands",
-        "hint": "A lit object moved to another character's inventory (drag, trade) stops shining. Firing, throwing and the module's own hand-off never trigger this. House rule; the PHB has no such limit."
+        "name": "House rule: goes dark when it changes hands",
+        "hint": "Needs Allow house rules. A lit object moved to another character's inventory (drag, trade) stops shining. Firing, throwing and the module's own hand-off never trigger this. The PHB has no such limit."
       },
       "openContainers": {
         "name": "Open containers",
