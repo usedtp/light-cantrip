@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.0
+- Works with Table Rules (optional). While it is on, "Allow house rules" and "goes dark when it changes hands" are edited in its window instead of on this module's settings page. With it off or removed, they show here as before. Values do not change, and no rule behaves differently.
+
 ## 1.3.0
 - New setting "Allow house rules (homebrew)", off by default. House rules work only while it is on.
 - "Goes dark when it changes hands" is now a house rule, off by default. By the 2024 PHB a lit object keeps shining when it changes hands. To keep the old behaviour, turn on both settings.

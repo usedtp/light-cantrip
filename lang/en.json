@@ -109,6 +109,13 @@
       "handoffOff": "The GM has turned off hand-offs: pick one of your own items.",
       "handoffTokens": "Both tokens must be on the same scene for a hand-off.",
       "handoffRange": "The ally must be within {range} {units} to hand it over."
+    },
+    "hub": {
+      "darkOnHandChange": {
+        "label": "Goes dark when it changes hands",
+        "hint": "Dragging or trading the lit object to another character ends the Light. Firing, throwing and hand-off do not count.",
+        "phb": "PHB: a lit object keeps shining when it changes hands."
+      }
     }
   }
 }

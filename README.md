@@ -35,6 +35,8 @@ Manifest URL: `https://github.com/usedtp/light-cantrip/releases/latest/download/
 - **Allow house rules (homebrew)** (default off). While off, Light follows the 2024 PHB only and the rules below do nothing.
 - **House rule: goes dark when it changes hands** (default off). Dragging or trading the lit object to another character ends the Light. Firing and hand-off don't count.
 
+With the optional [Table Rules](https://github.com/usedtp/table-rules) module on, these two settings are edited in its window and leave this module's settings page. With it off, they show here. Values are stored by this module either way.
+
 ## Reporting a problem
 - **Error / Unexpected buttons** at the bottom of every Light Cantrip chat card: cast, hit, miss, no target, ended, collect. Every card is whispered to the GM and the players who own the caster or the object.
 - **Macro menu:** "Report a problem" while a Light is active.
