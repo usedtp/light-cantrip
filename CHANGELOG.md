@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.1
+- Self-test fix only. The miss shot was fired while the test goblin was still finishing the move from the step before, so the light landed 1 square north of where the goblin was at that moment, not where it ended up. The test now waits until the goblin has stopped before it checks the light or fires. The module itself was working.
+
 ## 1.4.0
 - Works with Table Rules (optional). While it is on, "Allow house rules" and "goes dark when it changes hands" are edited in its window instead of on this module's settings page. With it off or removed, they show here as before. Values do not change, and no rule behaves differently.
 
