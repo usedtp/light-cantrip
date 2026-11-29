@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {
   DIRECTIONS, landingPoint, parseKeywords, isOpenContainerName, blockedByContainer,
-  isLightSpell, isProjectile, litName, attackHits, tokenCenter, reachDistance
+  isLightSpell, isProjectile, litName, attackHits, tokenCenter, reachDistance, tokenElevation
 } from "../scripts/geometry.mjs";
 
 let n = 0;
@@ -61,6 +61,17 @@ t("token geometry", () => {
   assert.equal(reachDistance(a, { x: 200, y: 0, width: 1, height: 1 }, 100, 5), 10, "one square gap");
   assert.equal(reachDistance(a, { x: 100, y: 0, width: 2, height: 2 }, 100, 5), 5, "large adjacent");
 });
+
+t("a moving token is measured where it ends up, not where its animation is", () => {
+  // Foundry v14 mid-move: x/y follow the animation, _source holds the destination.
+  const moving = { x: 600, y: 100, width: 1, height: 1, elevation: 0, _source: { x: 600, y: 300, width: 1, height: 1, elevation: 10 } };
+  assert.deepEqual(tokenCenter(moving, 100), { x: 650, y: 350 });
+  assert.equal(tokenElevation(moving), 10);
+  assert.equal(reachDistance({ x: 600, y: 400, width: 1, height: 1 }, moving, 100, 5), 5, "reach from the end point");
+  const n = landingPoint(tokenCenter(moving, 100), 1, 1, 100);
+  assert.deepEqual(n, { x: 650, y: 250, dir: "N" }, "a miss lands 1 square north of where the target ends up");
+});
+
 {
   const { houseRule } = await import("../scripts/settings.mjs");
   const values = {};
