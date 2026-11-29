@@ -2,7 +2,7 @@ import { MODULE_ID, FLAG, cfg, houseRule } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { isActiveGM, registerHandler, notifyUser } from "./net.mjs";
 import {
-  PHYSICAL_TYPES, litName, parseKeywords, blockedByContainer, tokenCenter, reachDistance
+  PHYSICAL_TYPES, litName, parseKeywords, blockedByContainer, tokenCenter, tokenElevation, reachDistance
 } from "./geometry.mjs";
 import { postCastCard, postEndNote, postCollectCard } from "./cards.mjs";
 
@@ -300,13 +300,13 @@ function placement(scene, rec) {
     if (!item || (item.system.quantity ?? 1) < 1 || blocked(owner, item, rec)) return null;
     const t = tokensOf(scene, rec.ownerUuid)[0];
     if (!t) return null;
-    return { ...tokenCenter(t, size), elevation: t.elevation ?? 0 };
+    return { ...tokenCenter(t, size), elevation: tokenElevation(t) };
   }
   if (rec.sceneId !== scene.id || rec.covered) return null;
   if (rec.state === "attached") {
     const t = scene.tokens.get(rec.tokenId);
     if (!t) return null;
-    return { ...tokenCenter(t, size), elevation: t.elevation ?? 0 };
+    return { ...tokenCenter(t, size), elevation: tokenElevation(t) };
   }
   if (rec.state === "ground" && rec.x !== null) return { x: rec.x, y: rec.y, elevation: rec.elevation ?? 0 };
   return null;
@@ -381,7 +381,7 @@ async function onDeleteToken(token) {
   for (const rec of Object.values(records)) {
     if (rec.state === "attached" && rec.tokenId === token.id && rec.sceneId === token.parent?.id) {
       const c = tokenCenter(token, size);
-      Object.assign(rec, { state: "ground", tokenId: null, x: Math.round(c.x), y: Math.round(c.y), elevation: token.elevation ?? 0 });
+      Object.assign(rec, { state: "ground", tokenId: null, x: Math.round(c.x), y: Math.round(c.y), elevation: tokenElevation(token) });
       changed = true;
     }
   }

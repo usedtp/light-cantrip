@@ -1,7 +1,9 @@
 # Changelog
 
 ## 1.4.1
-- Self-test fix only. The miss shot was fired while the test goblin was still finishing the move from the step before, so the light landed 1 square north of where the goblin was at that moment, not where it ended up. The test now waits until the goblin has stopped before it checks the light or fires. The module itself was working.
+- Fix: a light could stop partway along a token's path. On Foundry v14 a token's position follows its move animation, and the module read it mid-move. A light carried by a moving token or stuck to a moving target, and a missed shot at a moving target, now use where the token ends up.
+- Hand-off reach uses the same end position.
+- This was the self-test's "a miss lands 1d4 squares away" failure (the light landed short of 1 square north).
 
 ## 1.4.0
 - Works with Table Rules (optional). While it is on, "Allow house rules" and "goes dark when it changes hands" are edited in its window instead of on this module's settings page. With it off or removed, they show here as before. Values do not change, and no rule behaves differently.

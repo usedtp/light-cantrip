@@ -2,7 +2,7 @@ import { cfg } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { request } from "./net.mjs";
 import { postShotCard } from "./cards.mjs";
-import { landingPoint, attackHits, tokenCenter } from "./geometry.mjs";
+import { landingPoint, attackHits, tokenCenter, tokenElevation } from "./geometry.mjs";
 
 /*
  * Lit ammunition and thrown weapons. Runs in the attacker's browser.
@@ -85,7 +85,7 @@ async function onPostRollAttack(rolls, { subject } = {}) {
     await postShotCard(rec, game.i18n.format("LIGHTCANTRIP.attack.noTargetCard", { item: rec.originalName }),
       { speaker: ChatMessage.getSpeaker({ actor: subject.actor }) });
     log().unclear(`no-target-${rec.key}`, "lit projectile fired with no target; light dropped at the shooter", { item: rec.originalName });
-    return request("fired", { key: rec.key, state: "ground", sceneId: scene.id, x: at.x, y: at.y, elevation: shooter.elevation ?? 0 });
+    return request("fired", { key: rec.key, state: "ground", sceneId: scene.id, x: at.x, y: at.y, elevation: tokenElevation(shooter) });
   }
 
   const ac = roll.options?.target ?? targetToken.actor?.system?.attributes?.ac?.value;
@@ -110,7 +110,7 @@ async function onPostRollAttack(rolls, { subject } = {}) {
     units: scene.grid.units ?? "ft", dir: land.dir, target: targetToken.name
   }), { rolls: [dirRoll, distRoll], speaker: ChatMessage.getSpeaker({ actor: subject.actor }) });
   log().info("lit projectile missed", { item: rec.originalName, target: targetToken.name, d8: dirRoll.total, d4: distRoll.total });
-  return request("fired", { key: rec.key, state: "ground", sceneId: scene.id, x: land.x, y: land.y, elevation: targetToken.elevation ?? 0 });
+  return request("fired", { key: rec.key, state: "ground", sceneId: scene.id, x: land.x, y: land.y, elevation: tokenElevation(targetToken) });
 }
 
 export function registerAttack() {

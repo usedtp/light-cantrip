@@ -92,9 +92,19 @@ export function attackHits({ total, isCritical, isFumble, ac }) {
   return total >= ac;
 }
 
-/** Token center in pixels from token document data (width/height in grid squares). */
+/**
+ * A token's stored position. On Foundry v14 a token document's x and y follow the move animation, while _source
+ * holds where the token ends up. Reading x and y mid-move gives a point partway along the path.
+ */
+export const savedPosition = doc => doc?._source ?? doc;
+
+/** Token elevation where the token ends up. */
+export const tokenElevation = doc => savedPosition(doc)?.elevation ?? 0;
+
+/** Token center in pixels where the token ends up (width/height in grid squares). */
 export function tokenCenter(doc, gridSize) {
-  return { x: doc.x + ((doc.width ?? 1) * gridSize) / 2, y: doc.y + ((doc.height ?? 1) * gridSize) / 2 };
+  const p = savedPosition(doc);
+  return { x: p.x + ((p.width ?? 1) * gridSize) / 2, y: p.y + ((p.height ?? 1) * gridSize) / 2 };
 }
 
 /**
@@ -102,7 +112,7 @@ export function tokenCenter(doc, gridSize) {
  * is one grid distance). Adjacent or overlapping tokens are 1 square apart.
  */
 export function reachDistance(a, b, gridSize, gridDistance) {
-  const box = d => ({ x0: d.x, y0: d.y, x1: d.x + (d.width ?? 1) * gridSize, y1: d.y + (d.height ?? 1) * gridSize });
+  const box = doc => { const d = savedPosition(doc); return { x0: d.x, y0: d.y, x1: d.x + (d.width ?? 1) * gridSize, y1: d.y + (d.height ?? 1) * gridSize }; };
   const A = box(a);
   const B = box(b);
   const gapX = Math.max(0, A.x0 - B.x1, B.x0 - A.x1);

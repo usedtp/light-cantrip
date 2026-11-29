@@ -84,23 +84,8 @@ export async function suite(t) {
     await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(goblinTok, size)); }, { message: "light at the goblin" });
   });
 
-  // A token move takes time to finish. Wait until the document holds the end point and the drawn token sits on it,
-  // unchanged for 300 ms. A shot fired earlier measures the target partway through the move.
-  const settled = async (tok, y) => {
-    const still = () => {
-      const o = tok.object;
-      return tok.y === y && o && Math.round(o.x) === tok.x && Math.round(o.y) === tok.y;
-    };
-    await t.waitFor(async () => {
-      if (!still()) return false;
-      await new Promise(r => setTimeout(r, 300));
-      return still();
-    }, { message: `${tok.name} finished moving` });
-  };
-
   await t.step("the light moves with the target", async () => {
     await goblinTok.update({ y: 300 });
-    await settled(goblinTok, 300);
     await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(goblinTok, size)); }, { message: "light followed goblin" });
   });
 
@@ -115,7 +100,6 @@ export async function suite(t) {
   await t.step("a miss lands 1d4 squares away in the 1d8 direction", async () => {
     await api.castOn({ caster: archer, itemId: bolts.id });
     await t.waitFor(() => records()[key]?.state === "carried", { message: "second Light" });
-    await settled(goblinTok, 300);
     await fire(1); // natural 1; the same value makes the d8 and d4 roll 1: North, 1 square
     const rec = await t.waitFor(() => records()[key]?.state === "ground" && records()[key], { timeout: 10000, message: "record on ground" });
     const c = tokenCenter(goblinTok, size);
