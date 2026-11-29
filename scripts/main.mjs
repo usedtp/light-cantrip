@@ -1,4 +1,4 @@
-import { MODULE_ID, registerSettings, cfg } from "./settings.mjs";
+import { MODULE_ID, registerSettings, registerWithHub, cfg } from "./settings.mjs";
 import { log, recentTrace } from "./diag.mjs";
 import { registerSocket, request } from "./net.mjs";
 import { registerGM } from "./gm.mjs";
@@ -105,6 +105,9 @@ Hooks.once("init", () => {
   registerAttack();
   registerCards(api);
 });
+
+// Table Rules sets its api at "init", so the house rule is registered at "setup".
+Hooks.once("setup", () => log().guard("table rules register", () => registerWithHub()));
 
 Hooks.once("ready", () => {
   registerSocket();

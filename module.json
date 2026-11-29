@@ -2,7 +2,7 @@
   "id": "light-cantrip",
   "title": "Light Cantrip",
   "description": "Runs the 2024 Light cantrip: pick an object you carry (or an ally hands you one), it sheds light and moves with its carrier. Lit ammunition and thrown weapons carry the light to where they land.",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "authors": [
     {
       "name": "Mick Kitor"
@@ -37,6 +37,7 @@
         }
       }
     ],
+    "recommends": [{ "id": "table-rules", "type": "module" }],
     "requires": [
       {
         "id": "usedtp-logger",
