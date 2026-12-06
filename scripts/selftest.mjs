@@ -23,7 +23,10 @@ export async function suite(t) {
     prototypeToken: { actorLink: true, disposition: -1 },
     system: { attributes: { ac: { calc: "flat", flat: 12 }, hp: { value: 20, max: 20 } } }
   });
-  const [crossbow, bolts, backpack, quiver] = await t.items(archer, "dnd5e.equipment24", ["Light Crossbow", "Bolts", "Backpack", "Quiver"]);
+  const made = await t.items(archer, "dnd5e.equipment24", ["Light Crossbow", "Bolts", "Backpack", "Quiver"]);
+  const byName = name => made.find(i => i.name === name);
+  const crossbow = byName("Light Crossbow"), bolts = byName("Bolts"), backpack = byName("Backpack"), quiver = byName("Quiver");
+  if (!crossbow || !bolts || !backpack || !quiver) throw new Error("an item was not made");
   const archerTok = await t.token(archer, { x: 100, y: 100 });
   const goblinTok = await t.token(goblin, { x: 600, y: 100 });
   const key = archer.uuid;

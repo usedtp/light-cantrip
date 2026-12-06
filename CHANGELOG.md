@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.2
+- Self-test only: finds items and walls by name or position, not by the order they were made in. No change to the module.
+
 ## 1.4.1
 - Fix: a light could stop partway along a token's path. On Foundry v14 a token's position follows its move animation, and the module read it mid-move. A light carried by a moving token or stuck to a moving target, and a missed shot at a moving target, now use where the token ends up.
 - Hand-off reach uses the same end position.
