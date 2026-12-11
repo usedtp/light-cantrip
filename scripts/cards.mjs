@@ -1,3 +1,4 @@
+import { onHook } from "./copy.mjs";
 import { MODULE_ID, houseRule } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { safeColor } from "./validate.mjs";
@@ -75,7 +76,7 @@ export async function postShotCard(rec, text, { rolls, speaker } = {}) {
 
 /** Button handling. Buttons show only for players who control the caster or the object's owner. */
 export function registerCards(api) {
-  Hooks.on("renderChatMessageHTML", (message, html) => {
+  onHook("renderChatMessageHTML", (message, html) => {
     if (!message.getFlag(MODULE_ID, "kind")) return;
     const root = html instanceof HTMLElement ? html : html?.[0];
     if (!root) return;

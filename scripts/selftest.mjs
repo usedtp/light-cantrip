@@ -1,10 +1,14 @@
-import { MODULE_ID, cfg, houseRule } from "./settings.mjs";
+import { MODULE_ID, cfg, houseRule, registerSettings } from "./settings.mjs";
 import { tokenCenter } from "./geometry.mjs";
+import { startDryRun } from "./copy.mjs";
+import { api as branchApi } from "./api.mjs";
+import { registerAll } from "./wire.mjs";
 
 /*
  * Live self-test, run by usedtp Logger in the GM's browser once per module version.
  * A test archer lights one crossbow bolt, fires it at a test goblin (hit, then miss), and the light must land where
- * the rules in force say.
+ * the rules in force say. Features (run one with the dry run's `only`): card, containers, follow, shots.
+ * Casting is setup and dismissing is the last setup step, so each feature runs alone.
  */
 
 const records = () => cfg.records ?? {};
@@ -61,24 +65,30 @@ export async function suite(t) {
     t.ok(records()[key] && lightsFor(scene, key).length === 1, "light still on 1.5 s later on a bright scene");
   });
 
-  await t.step("cast card is whispered to the GM with Dismiss, Error and Unexpected", async () => {
-    const msg = await t.waitFor(() => game.messages.find(m => m.getFlag(MODULE_ID, "kind") === "cast" && m.getFlag(MODULE_ID, "key") === key), { message: "cast card" });
-    t.ok(msg.whisper.includes(game.user.id), "whispered to the GM");
-    for (const a of ["dismiss", "report-error", "report-unclear"]) t.ok(msg.content.includes(`data-lc-action="${a}"`), `card has ${a}`);
+  await t.feature("card", async () => {
+    await t.step("cast card is whispered to the GM with Dismiss, Error and Unexpected", async () => {
+      const msg = await t.waitFor(() => game.messages.find(m => m.getFlag(MODULE_ID, "kind") === "cast" && m.getFlag(MODULE_ID, "key") === key), { message: "cast card" });
+      t.ok(msg.whisper.includes(game.user.id), "whispered to the GM");
+      for (const a of ["dismiss", "report-error", "report-unclear"]) t.ok(msg.content.includes(`data-lc-action="${a}"`), `card has ${a}`);
+    });
   });
 
-  await t.step("a closed backpack covers the light, a quiver does not", async () => {
-    const lit = archer.items.get(records()[key].itemId);
-    await lit.update({ "system.container": backpack.id });
-    await t.waitFor(() => !lightsFor(scene, key).length, { message: "light gone in backpack" });
-    await lit.update({ "system.container": quiver.id });
-    await t.waitFor(() => lightsFor(scene, key).length === 1, { message: "light back in quiver" });
-    await lit.update({ "system.container": null });
+  await t.feature("containers", async () => {
+    await t.step("a closed backpack covers the light, a quiver does not", async () => {
+      const lit = archer.items.get(records()[key].itemId);
+      await lit.update({ "system.container": backpack.id });
+      await t.waitFor(() => !lightsFor(scene, key).length, { message: "light gone in backpack" });
+      await lit.update({ "system.container": quiver.id });
+      await t.waitFor(() => lightsFor(scene, key).length === 1, { message: "light back in quiver" });
+      await lit.update({ "system.container": null });
+    });
   });
 
-  await t.step("light follows the archer", async () => {
-    await archerTok.update({ x: 200 });
-    await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(archerTok, size)); }, { message: "light moved with archer" });
+  await t.feature("follow", async () => {
+    await t.step("light follows the archer", async () => {
+      await archerTok.update({ x: 200 });
+      await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(archerTok, size)); }, { message: "light moved with archer" });
+    });
   });
 
   // Where a shot's light lands depends on the house rules this world has on; the test checks whichever applies.
@@ -86,40 +96,64 @@ export async function suite(t) {
   const scatters = houseRule("missScatter");
   const targetSpace = () => tokenCenter(goblinTok, size);
 
-  await t.step(sticks ? "a hit sticks the light to the target (house rule)" : "a hit leaves the light in the target's space", async () => {
-    await fire(20); // natural 20
-    const want = sticks ? "attached" : "ground";
-    const rec = await t.waitFor(() => records()[key]?.state === want && records()[key], { timeout: 10000, message: `record ${want}` });
-    if (sticks) t.equal(rec.tokenId, goblinTok.id, "attached to the goblin");
-    await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, targetSpace()); }, { message: "light at the goblin" });
-  });
-
-  if (sticks) {
-    await t.step("the light moves with the target", async () => {
-      await goblinTok.update({ y: 300 });
-      await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(goblinTok, size)); }, { message: "light followed goblin" });
+  await t.feature("shots", async () => {
+    await t.step(sticks ? "a hit sticks the light to the target (house rule)" : "a hit leaves the light in the target's space", async () => {
+      await fire(20); // natural 20
+      const want = sticks ? "attached" : "ground";
+      const rec = await t.waitFor(() => records()[key]?.state === want && records()[key], { timeout: 10000, message: `record ${want}` });
+      if (sticks) t.equal(rec.tokenId, goblinTok.id, "attached to the goblin");
+      await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, targetSpace()); }, { message: "light at the goblin" });
     });
-  }
 
-  await t.step("collect brings the bolt back still lit", async () => {
-    await api.collect(key);
-    const rec = await t.waitFor(() => records()[key]?.state === "carried" && records()[key], { message: "carried again" });
-    t.equal(archer.items.get(rec.itemId)?.system.quantity, 1, "lit bolt back with the archer");
-    t.equal(archer.items.get(bolts.id).system.quantity, startQty - 1, "stack unchanged");
-    await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(archerTok, size)); }, { message: "light back at the archer" });
-  });
+    if (sticks) {
+      await t.step("the light moves with the target", async () => {
+        await goblinTok.update({ y: 300 });
+        await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(goblinTok, size)); }, { message: "light followed goblin" });
+      });
+    }
 
-  await t.step(scatters ? "a miss lands 1d4 squares away in the 1d8 direction (house rule)" : "a miss leaves the light in the target's space", async () => {
-    await fire(1); // natural 1; the same value makes the d8 and d4 roll 1: North, 1 square
-    const rec = await t.waitFor(() => records()[key]?.state === "ground" && records()[key], { timeout: 10000, message: "record on ground" });
-    const c = targetSpace();
-    const want = scatters ? { x: c.x, y: c.y - size } : c;
-    t.ok(near(rec, want), `landed at ${want.x},${want.y} (got ${rec.x},${rec.y})`);
-    await t.waitFor(() => lightsFor(scene, key).length === 1, { message: "light on the ground" });
+    await t.step("collect brings the bolt back still lit", async () => {
+      await api.collect(key);
+      const rec = await t.waitFor(() => records()[key]?.state === "carried" && records()[key], { message: "carried again" });
+      t.equal(archer.items.get(rec.itemId)?.system.quantity, 1, "lit bolt back with the archer");
+      t.equal(archer.items.get(bolts.id).system.quantity, startQty - 1, "stack unchanged");
+      await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(archerTok, size)); }, { message: "light back at the archer" });
+    });
+
+    await t.step(scatters ? "a miss lands 1d4 squares away in the 1d8 direction (house rule)" : "a miss leaves the light in the target's space", async () => {
+      await fire(1); // natural 1; the same value makes the d8 and d4 roll 1: North, 1 square
+      const rec = await t.waitFor(() => records()[key]?.state === "ground" && records()[key], { timeout: 10000, message: "record on ground" });
+      const c = targetSpace();
+      const want = scatters ? { x: c.x, y: c.y - size } : c;
+      t.ok(near(rec, want), `landed at ${want.x},${want.y} (got ${rec.x},${rec.y})`);
+      await t.waitFor(() => lightsFor(scene, key).length === 1, { message: "light on the ground" });
+    });
   });
 
   await t.step("dismiss ends the Light and leaves no light behind", async () => {
     await api.dismiss(key);
     await t.waitFor(() => !records()[key] && !lightsFor(scene, key).length, { message: "Light ended" });
   });
+}
+
+/**
+ * How usedtp Logger's shared dry run (UsedtpLogger.selfTest.dryRun) runs a branch before it is installed.
+ * The branch registers its settings, hooks and GM requests and becomes the copy that acts (copy.mjs), so the
+ * installed copy stands aside. Afterwards the installed copy acts again; the branch's hooks stay until reload but
+ * do nothing. The world must run Light Cantrip 1.7.0 or newer, or both copies act during the run.
+ */
+export async function dryRunSetup() {
+  const mod = game.modules.get(MODULE_ID);
+  const installedApi = mod.api;
+  const stop = startDryRun();
+  try {
+    registerSettings();
+    registerAll(branchApi);
+    mod.api = branchApi;
+  } catch (err) {
+    stop();
+    mod.api = installedApi;
+    throw err;
+  }
+  return { suite, title: "Light Cantrip", cleanup: () => { mod.api = installedApi; stop(); } };
 }

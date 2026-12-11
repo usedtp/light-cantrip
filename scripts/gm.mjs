@@ -1,5 +1,6 @@
 import { log } from "./diag.mjs";
 import { isActiveGM, registerHandler } from "./net.mjs";
+import { acting, onHook } from "./copy.mjs";
 import { VALIDATE } from "./validate.mjs";
 import { serial } from "./records.mjs";
 import { scheduleReconcile, scheduleReconcileAll } from "./lights.mjs";
@@ -32,6 +33,7 @@ export function registerGM() {
   });
 
   const gm = fn => (...args) => { if (isActiveGM()) fn(...args); };
+  const Hooks = { on: onHook };
   Hooks.on("updateToken", gm(onUpdateToken));
   Hooks.on("createToken", gm(t => scheduleReconcile(t.parent?.id)));
   Hooks.on("deleteToken", gm(t => serial("token deleted", () => onDeleteToken(t)).catch(() => null)));
@@ -42,8 +44,8 @@ export function registerGM() {
   Hooks.on("deleteCombat", gm(c => serial("combat ended", () => onDeleteCombat(c)).catch(() => null)));
   Hooks.on("updateWorldTime", gm(t => serial("expire", () => expire(t)).catch(() => null)));
 
-  Hooks.once("ready", () => {
-    if (!isActiveGM()) return;
+  globalThis.Hooks.once("ready", () => {
+    if (!isActiveGM() || !acting()) return;
     scheduleReconcileAll();
     serial("expire", () => expire()).catch(() => null);
     ensureMacro().catch(err => log().error("macro create failed", err));

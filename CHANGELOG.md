@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+- A branch can be tested live before it is released: usedtp Logger's dry run (`UsedtpLogger.selfTest.dryRun({ repo: "light-cantrip", sha })`) now works for Light Cantrip. While it runs, only the branch copy acts; the installed copy stands aside and takes over again afterwards.
+- The self-test is split into parts (card, containers, follow, shots) so a dry run can run one alone.
+- Still needs usedtp Logger 1.8.0 or newer (dry runs need 1.3.0, parts 1.4.0).
+- Code: the module api moved to scripts/api.mjs and hook setup to scripts/wire.mjs; main.mjs only starts them.
+
 ## 1.6.1
 - No change in play. The GM file (scripts/gm.mjs, 544 lines) is split by job: records.mjs (the record store), auth.mjs (who may do what), spell.mjs (cast, end, collect, expire, shots), lights.mjs (scene lights) and watch.mjs (world hooks). gm.mjs only wires them up.
 - New tests for the permission checks and the scene light diff, which now run without Foundry.
