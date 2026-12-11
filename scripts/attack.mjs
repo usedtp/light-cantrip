@@ -1,3 +1,4 @@
+import { onHook } from "./copy.mjs";
 import { cfg, houseRule } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { request } from "./net.mjs";
@@ -121,10 +122,10 @@ async function onPostRollAttack(rolls, { subject } = {}) {
 }
 
 export function registerAttack() {
-  Hooks.on("dnd5e.preRollAttack", config => {
+  onHook("dnd5e.preRollAttack", config => {
     try { onPreRollAttack(config); } catch (err) { log().error("preRollAttack", err); }
   });
-  Hooks.on("dnd5e.postRollAttack", (rolls, data) => {
+  onHook("dnd5e.postRollAttack", (rolls, data) => {
     log().guard("lit projectile", () => onPostRollAttack(rolls, data));
   });
 }

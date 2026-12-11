@@ -24,3 +24,10 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 ## File layout (1.6.1)
 - GM code is split by job: records.mjs (store, `serial()`, lookups), auth.mjs (pure: `canControl`, `handoffProblem`), spell.mjs (player actions and `endRecord`), lights.mjs (`placement`, pure `diffLights`), watch.mjs (hooks), gm.mjs (wiring only, re-exports `expire`, `DURATION_S`, `endRecord`). Imports go one way: records/auth, then lights, then spell, then watch, then gm; keep it free of cycles. (2026-12-11, all 28 tests pass after the split)
 - Keep player-facing error text the same when moving checks: tests compare the exact message. A refactor that sent every hand-off error through `format` changed the ally refusal text and failed security.test.mjs. (2026-12-11)
+
+## Dry run (1.7.0)
+- A logger dry run imports the branch's scripts/selftest.mjs from jsDelivr, so the branch's files are a second copy of the module in the same page. Without a gate both copies' hooks run (two reconciles, two picker windows). scripts/copy.mjs gives each copy `acting()`: the dry-run copy acts while its run lasts, the installed copy otherwise. Register hooks through `onHook()`, never bare `Hooks.on`. (2026-12-11, tests/dryrun.test.mjs)
+- GM requests: the GM helper keeps one registration per action and the last copy to register wins, and it cannot be put back (its `specs` map is private). net.mjs registers a dispatcher that runs the acting copy's handler instead. (2026-12-11, read usedtp-logger scripts/gm-request.mjs at 69d9ec2)
+- Only copies from 1.7.0 on check `acting()`. A dry run on a world that runs 1.6.x has both copies act. (2026-12-11)
+- In Node, a second copy of the module is made by copying scripts/ to a temp folder and importing from there; a query string on one file (`copy.mjs?b`) makes a second instance of that file only. (2026-12-11)
+- check-module fails a module whose logger minimum is 1.9.0 or more unless scripts/diag.mjs is the logger template exactly. So the minimum goes to 1.9.0 with the template adapter (item 12), not with the dry run (item 11). (2026-12-11, check-module run)

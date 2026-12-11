@@ -1,5 +1,6 @@
 import { MODULE_ID } from "./settings.mjs";
 import { log } from "./diag.mjs";
+import { acting } from "./copy.mjs";
 
 /*
  * Players cannot edit other players' actors or create scene lights, so every change runs in the active GM's
@@ -13,6 +14,15 @@ const helper = () => globalThis.UsedtpLogger?.gm ?? game.modules?.get("usedtp-lo
 
 export const isActiveGM = () => !!game.user?.isGM && game.users?.activeGM?.id === game.user.id;
 
+/*
+ * Each loaded copy keeps its own handlers here. Only one registration per action lives in the GM helper (the last
+ * copy to register wins), so that registration asks which copy acts and runs that copy's handler (copy.mjs).
+ */
+const copies = (globalThis.lightCantripCopies ??= []);
+const mine = { acting, handlers: new Map() };
+copies.push(mine);
+const handlerFor = action => (copies.find(c => c.acting() && c.handlers.has(action)) ?? mine).handlers.get(action);
+
 /**
  * Register an action the active GM runs. Call at init, on every client.
  * @param {string} action
@@ -20,13 +30,17 @@ export const isActiveGM = () => !!game.user?.isGM && game.users?.activeGM?.id ==
  * @param {(payload, user) => any} fn  throws an Error whose message is shown to the sender
  */
 export function registerHandler(action, validate, fn) {
+  mine.handlers.set(action, {
+    validate,
+    run: async (payload, user) => {
+      try { return { value: (await fn(payload, user)) ?? null }; } catch (err) { return { error: String(err?.message ?? err) }; }
+    }
+  });
   const gm = helper();
   if (!gm) return log().warn(`usedtp Logger GM helper missing; ${action} works only for the GM`);
   gm.register(MODULE_ID, action, {
-    validate,
-    handler: async (payload, user) => {
-      try { return { value: (await fn(payload, user)) ?? null }; } catch (err) { return { error: String(err?.message ?? err) }; }
-    }
+    validate: (payload, user) => handlerFor(action).validate(payload, user),
+    handler: (payload, user) => handlerFor(action).run(payload, user)
   });
 }
 

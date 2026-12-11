@@ -48,6 +48,7 @@ With the optional [Table Rules](https://github.com/usedtp/table-rules) module on
 ## Logs and self-test
 - Errors, warnings and actions go to `Data/usedtp-logs/light-cantrip/` through usedtp Logger.
 - On the first load of each new version, usedtp Logger runs a self-test in a hidden scene: a test archer lights a bolt, it is covered in a backpack and shown in a quiver, follows the archer, is fired for a hit and a miss (where the light lands follows the house rules that are on), collected still lit, and dismissed. The GM gets a whispered result.
+- Test a branch before it is installed, from a GM macro or the console: `UsedtpLogger.selfTest.dryRun({ repo: "light-cantrip", sha: "<full commit>" })`. Add `only: ["shots"]` to run one part: `card`, `containers`, `follow` or `shots`. The world must already run Light Cantrip 1.7.0 or newer; reload the page after a dry run.
 
 ## API
 `game.modules.get("light-cantrip").api`: `menu(actor)`, `cast(actor)`, `pick(actor)`, `records()`, `cover(key)`, `dismiss(key)`, `collect(key)`, `end(key)` (GM), `report(category)`.
