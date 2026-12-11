@@ -60,8 +60,8 @@ test("dryRunSetup: the branch copy answers GM requests and hooks, then the insta
     // Even the installed api's request is answered by the branch while the dry run runs.
     await installedApi.castOn({ caster: archer, itemId: "bolts" });
     await env.settle();
-    assert.equal(branchRuns.cast, 1);
-    assert.ok(branchRuns.reconcile >= 1, "branch places the light");
+    assert.equal(globalThis.branchRuns.cast, 1);
+    assert.ok(globalThis.branchRuns.reconcile >= 1, "branch places the light");
     assert.equal(lights().length, 1);
     assert.equal(archer.items.get("bolts").system.quantity, 9, "split once");
 
@@ -72,7 +72,7 @@ test("dryRunSetup: the branch copy answers GM requests and hooks, then the insta
     await installedApi.dismiss(archer.uuid);
     await installedApi.castOn({ caster: archer, itemId: "bolts" });
     await env.settle();
-    assert.deepEqual(branchRuns, { cast: 0, reconcile: 0 }, "the branch stays quiet after its run");
+    assert.deepEqual(globalThis.branchRuns, { cast: 0, reconcile: 0 }, "the branch stays quiet after its run");
     assert.equal(lights().length, 1, "installed copy placed the light");
     assert.equal(archer.items.get("bolts").system.quantity, 9);
   } finally {
