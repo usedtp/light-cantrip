@@ -1,6 +1,7 @@
 import { MODULE_ID, FLAG, cfg, houseRule } from "./settings.mjs";
 import { log } from "./diag.mjs";
-import { isActiveGM, registerHandler, notifyUser } from "./net.mjs";
+import { isActiveGM, registerHandler } from "./net.mjs";
+import { VALIDATE, safeColor } from "./validate.mjs";
 import {
   PHYSICAL_TYPES, litName, parseKeywords, blockedByContainer, tokenCenter, tokenElevation, reachDistance
 } from "./geometry.mjs";
@@ -38,12 +39,6 @@ function canControl(user, ...actors) {
   return actors.some(a => a?.testUserPermission?.(user, "OWNER"));
 }
 
-function ownerUserIds(...actors) {
-  const ids = new Set(game.users.filter(u => u.isGM).map(u => u.id));
-  for (const a of actors) for (const u of game.users) if (!u.isGM && a?.testUserPermission?.(u, "OWNER")) ids.add(u.id);
-  return [...ids];
-}
-
 /** Tokens on a scene that stand for an actor (linked or unlinked). */
 function tokensOf(scene, actorUuid) {
   return scene.tokens.filter(t => t.actor?.uuid === actorUuid);
@@ -74,6 +69,8 @@ async function cast({ casterUuid, ownerUuid, itemId, color }, user) {
     const ct = firstTokenAnywhere(caster.uuid);
     const ot = ct ? tokensOf(ct.parent, owner.uuid)[0] : null;
     if (!ct || !ot) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.handoffTokens"));
+    // Only an ally hands an object over: the player's picker lists same-disposition tokens, and the GM checks it too.
+    if (ot.disposition !== ct.disposition) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.handoffAlly"));
     const scene = ct.parent;
     const reach = reachDistance(ct, ot, scene.grid.size, scene.grid.distance);
     if (reach > cfg.handoffRange) {
@@ -110,7 +107,7 @@ async function cast({ casterUuid, ownerUuid, itemId, color }, user) {
     sourceId: fresh.id,
     originalName: fresh.name,
     snapshot,
-    color: color || cfg.defaultColor || "#ffe7b3",
+    color: safeColor(color, cfg.defaultColor),
     covered: false,
     state: "carried",
     startedAt: Date.now(),
@@ -134,7 +131,7 @@ async function cast({ casterUuid, ownerUuid, itemId, color }, user) {
   records[key] = record;
   await saveRecords(records);
   log().info("cast", { by: user?.name, caster: caster.name, owner: owner.name, item: fresh.name, split: record.split, handoff });
-  await postCastCard(record, ownerUserIds(caster, owner));
+  await postCastCard(record);
   scheduleReconcileAll();
   return { key };
 }
@@ -155,14 +152,13 @@ export async function endRecord(key, reason, { restore = true } = {}) {
   await saveRecords(records);
 
   const owner = actorFrom(rec.ownerUuid);
-  const caster = actorFrom(rec.casterUuid);
   try {
     if (owner) await restoreItem(owner, rec, restore);
   } catch (err) {
     log().error("restore item failed", err, { rec: { ...rec, snapshot: undefined } });
   }
   log().info("end", { reason, caster: rec.casterName, item: rec.originalName, state: rec.state });
-  await postEndNote(rec, reason, ownerUserIds(caster, owner));
+  await postEndNote(rec, reason);
   scheduleReconcileAll();
   return true;
 }
@@ -239,15 +235,17 @@ async function fired(payload, user) {
     log().unclear(`fired-twice-${payload.key}`, "fired a light that is already in flight", { rec: rec.originalName });
     return false;
   }
+  // The light lands on the scene the shooter stands on, and sticks only to a token there.
   const scene = game.scenes.get(payload.sceneId);
-  if (!scene) throw new Error("scene not found");
+  if (!scene || !tokensOf(scene, rec.ownerUuid).length) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.badShot"));
+  if (payload.state === "attached" && !scene.tokens.get(payload.tokenId)) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.badShot"));
   const records = getRecords();
   const r = records[payload.key];
   r.state = payload.state === "attached" ? "attached" : "ground";
   r.sceneId = scene.id;
-  r.tokenId = payload.tokenId ?? null;
-  r.x = payload.x ?? null;
-  r.y = payload.y ?? null;
+  r.tokenId = r.state === "attached" ? payload.tokenId : null;
+  r.x = r.state === "ground" ? payload.x : null;
+  r.y = r.state === "ground" ? payload.y : null;
   r.elevation = payload.elevation ?? 0;
   const combat = game.combats.find(c => c.started && (c.scene?.id ?? scene.id) === scene.id);
   r.combatId = combat?.id ?? null;
@@ -255,7 +253,7 @@ async function fired(payload, user) {
   await saveRecords(records);
   log().info("fired", { by: user?.name, item: rec.originalName, state: r.state, inCombat: !!combat });
   scheduleReconcile(scene.id);
-  if (!combat) await postCollectCard(r, ownerUserIds(actorFrom(r.ownerUuid), actorFrom(r.casterUuid)));
+  if (!combat) await postCollectCard(r);
   return true;
 }
 
@@ -323,7 +321,7 @@ function lightData(rec, at) {
     config: {
       bright: cfg.brightRadius ?? 20,
       dim: cfg.dimRadius ?? 40,
-      color: rec.color,
+      color: safeColor(rec.color),
       alpha: 0.4,
       angle: 360,
       animation: { type: null }
@@ -352,9 +350,9 @@ async function reconcile(scene) {
     seen.add(key);
     const rec = records[key];
     const d = lightData(rec, at);
-    if (light.x !== d.x || light.y !== d.y || light.elevation !== d.elevation || light.config.color?.css !== rec.color
+    if (light.x !== d.x || light.y !== d.y || light.elevation !== d.elevation || light.config.color?.css !== safeColor(rec.color)
       || light.config.bright !== d.config.bright || light.config.dim !== d.config.dim) {
-      updates.push({ _id: light.id, x: d.x, y: d.y, elevation: d.elevation, "config.color": rec.color, "config.bright": d.config.bright, "config.dim": d.config.dim });
+      updates.push({ _id: light.id, x: d.x, y: d.y, elevation: d.elevation, "config.color": safeColor(rec.color), "config.bright": d.config.bright, "config.dim": d.config.dim });
     }
   }
   const creates = [...want].filter(([key]) => !seen.has(key)).map(([key, at]) => lightData(records[key], at));
@@ -455,7 +453,7 @@ async function onDeleteCombat(combat) {
   for (const rec of Object.values(getRecords())) {
     if (rec.state === "carried") continue;
     if (rec.combatId !== combat.id && !(sceneId && rec.sceneId === sceneId && rec.combatId)) continue;
-    await postCollectCard(rec, ownerUserIds(actorFrom(rec.ownerUuid), actorFrom(rec.casterUuid)));
+    await postCollectCard(rec);
   }
 }
 
@@ -474,15 +472,16 @@ async function ensureMacro() {
 }
 
 export function registerGM() {
-  registerHandler("cast", (p, u) => serial("cast", () => cast(p, u)));
-  registerHandler("cover", (p, u) => serial("cover", () => setCover(p, u)));
-  registerHandler("dismiss", (p, u) => serial("dismiss", () => dismiss(p, u)));
-  registerHandler("collect", (p, u) => serial("collect", () => collect(p, u)));
-  registerHandler("fired", (p, u) => serial("fired", () => fired(p, u)));
-  registerHandler("end", (p, u) => serial("end", () => {
+  const on = (action, fn) => registerHandler(action, VALIDATE[action], (p, u) => serial(action, () => fn(p, u)));
+  on("cast", cast);
+  on("cover", setCover);
+  on("dismiss", dismiss);
+  on("collect", collect);
+  on("fired", fired);
+  on("end", (p, u) => {
     if (!u?.isGM) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.notYours"));
     return endRecord(p.key, "gm");
-  }));
+  });
 
   const gm = fn => (...args) => { if (isActiveGM()) fn(...args); };
   Hooks.on("updateToken", gm(onUpdateToken));
@@ -500,5 +499,3 @@ export function registerGM() {
     ensureMacro().catch(err => log().error("macro create failed", err));
   });
 }
-
-export { notifyUser };

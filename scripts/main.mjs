@@ -1,6 +1,6 @@
 import { MODULE_ID, registerSettings, registerWithHub, cfg } from "./settings.mjs";
 import { log, recentTrace } from "./diag.mjs";
-import { registerSocket, request } from "./net.mjs";
+import { request } from "./net.mjs";
 import { registerGM } from "./gm.mjs";
 import { registerCards } from "./cards.mjs";
 import { registerAttack } from "./attack.mjs";
@@ -110,7 +110,6 @@ Hooks.once("init", () => {
 Hooks.once("setup", () => log().guard("table rules register", () => registerWithHub()));
 
 Hooks.once("ready", () => {
-  registerSocket();
   log().info("ready", { gm: game.user.isGM });
   try {
     (game.modules.get("usedtp-logger")?.api ?? globalThis.UsedtpLogger)?.selfTest?.register(MODULE_ID, suite, { title: "Light Cantrip" });
