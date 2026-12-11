@@ -2,8 +2,8 @@ import { onHook } from "./copy.mjs";
 import { MODULE_ID, houseRule } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { safeColor } from "./validate.mjs";
+import { esc, actorFrom } from "./util.mjs";
 
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 const L = (key, data) => (data ? game.i18n.format(`LIGHTCANTRIP.card.${key}`, data) : game.i18n.localize(`LIGHTCANTRIP.card.${key}`));
 
 function btn(action, key, label, icon) {
@@ -23,7 +23,6 @@ function swatch(color) {
 
 /** The GMs plus the players who own the caster or the object. Every card is whispered to them only. */
 export function involvedUsers(rec) {
-  const actorFrom = uuid => { try { return fromUuidSync(uuid); } catch (err) { return null; } };
   const actors = [actorFrom(rec.casterUuid), actorFrom(rec.ownerUuid)].filter(Boolean);
   return game.users.filter(u => u.isGM || actors.some(a => a.testUserPermission(u, "OWNER"))).map(u => u.id);
 }

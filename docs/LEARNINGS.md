@@ -37,3 +37,9 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - Reports need no trace from the module: usedtp Logger 1.9.0 keeps each module's last 50 calls and adds the last 30 to a report (read usedtp-logger scripts/core.mjs `report()` at 69d9ec2). (2026-12-11)
 - Tests that stub the logger set `globalThis.UsedtpLogger.forModule`; the old `game.modules.get("usedtp-logger").api.register` stub is no longer read. tests/table-rules.test.mjs failed until changed. (2026-12-11)
 - The old fallback report answered "queued" when nothing was saved (review LC-15); the template answers "not-saved". (2026-12-11)
+
+## Low findings (1.7.2)
+- The records setting is one world setting: every save rewrites and sends all of it to every client. Keep records small; slimSnapshot drops what restore does not need, and a compendium item keeps its UUID instead of its description. (2026-12-11, review LC-16)
+- A player's info log entries are saved as files; keep per-attack steps at debug and one info per outcome. tests/rules.test.mjs counts them. (2026-12-11, review LC-17)
+- scheduleReconcile returns early unless the scene holds a module light or a token of a Light's owner, or a Light landed there (`sceneNeedsLights`). Any new record state must be handled there too, or its light is never placed. (2026-12-11, review LC-16)
+- Helpers shared by several files live in scripts/util.mjs (`esc`, `actorFrom`, `liveRecords`); permission rules live only in scripts/auth.mjs. (2026-12-11, review LC-14)

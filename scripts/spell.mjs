@@ -4,7 +4,7 @@ import { safeColor } from "./validate.mjs";
 import { PHYSICAL_TYPES, litName, reachDistance } from "./geometry.mjs";
 import { postCastCard, postEndNote, postCollectCard } from "./cards.mjs";
 import {
-  OPT, DURATION_S, getRecords, saveRecords, actorFrom, tokensOf, firstTokenAnywhere, requireRecord
+  OPT, DURATION_S, getRecords, saveRecords, actorFrom, tokensOf, firstTokenAnywhere, requireRecord, slimSnapshot, itemFromSnapshot
 } from "./records.mjs";
 import { canControl, handoffProblem } from "./auth.mjs";
 import { scheduleReconcile, scheduleReconcileAll } from "./lights.mjs";
@@ -53,9 +53,7 @@ export async function cast({ casterUuid, ownerUuid, itemId, color }, user) {
   const fresh = owner.items.get(itemId);
   if (!fresh) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.notObject"));
   const qty = fresh.system.quantity ?? 1;
-  const snapshot = fresh.toObject();
-  delete snapshot._id;
-  if (snapshot.flags?.[MODULE_ID]) delete snapshot.flags[MODULE_ID];
+  const snapshot = slimSnapshot(fresh.toObject());
   const record = {
     key,
     casterUuid: caster.uuid,
@@ -137,7 +135,7 @@ async function restoreItem(owner, rec, collect) {
     if (source) {
       await owner.updateEmbeddedDocuments("Item", [{ _id: source.id, "system.quantity": (source.system.quantity ?? 0) + add }], OPT);
     } else {
-      const data = foundry.utils.deepClone(rec.snapshot);
+      const data = await itemFromSnapshot(rec.snapshot);
       foundry.utils.setProperty(data, "system.quantity", add);
       await owner.createEmbeddedDocuments("Item", [data], OPT);
     }
@@ -148,7 +146,7 @@ async function restoreItem(owner, rec, collect) {
     if (back) update["system.quantity"] = (lit.system.quantity ?? 0) + 1;
     await owner.updateEmbeddedDocuments("Item", [update], OPT);
   } else if (back) {
-    const data = foundry.utils.deepClone(rec.snapshot);
+    const data = await itemFromSnapshot(rec.snapshot);
     foundry.utils.setProperty(data, "system.quantity", 1);
     await owner.createEmbeddedDocuments("Item", [data], OPT);
   }
@@ -188,7 +186,7 @@ export async function collect({ key }, user) {
   if (lit) {
     await owner.updateEmbeddedDocuments("Item", [{ _id: lit.id, "system.quantity": (lit.system.quantity ?? 0) + 1 }], OPT);
   } else {
-    const data = foundry.utils.deepClone(rec.snapshot);
+    const data = await itemFromSnapshot(rec.snapshot);
     data.name = litName(rec.originalName);
     foundry.utils.setProperty(data, "system.quantity", 1);
     foundry.utils.setProperty(data, `flags.${MODULE_ID}.${FLAG}`, key);

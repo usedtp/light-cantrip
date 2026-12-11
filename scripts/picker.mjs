@@ -2,8 +2,8 @@ import { cfg, houseRule } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { request } from "./net.mjs";
 import { PHYSICAL_TYPES, isProjectile, reachDistance } from "./geometry.mjs";
+import { esc } from "./util.mjs";
 
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 const L = (key, data) => (data ? game.i18n.format(`LIGHTCANTRIP.picker.${key}`, data) : game.i18n.localize(`LIGHTCANTRIP.picker.${key}`));
 
 /** Physical items of an actor, projectiles first, then by name. Lit items are skipped. */

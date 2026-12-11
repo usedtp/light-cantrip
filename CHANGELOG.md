@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.2
+- Faster: token moves on scenes with no Light, and no Light of this module's, no longer start a light check (each was a timer and a scan of every Light).
+- Smaller saves: each Light now keeps only what is needed to give the object back (no stats, sort, folder or ownership). An object from a compendium leaves out its description, which is copied back from the compendium when needed. Lights from older versions still give their objects back as before.
+- Fewer saved log entries from players' browsers: each shot logs one info entry; loading and firing steps are debug only.
+- Code: one shared helper file (scripts/util.mjs). HTML escaping uses Foundry's own escapeHTML, and the card buttons use the same permission rule as the GM.
+
 ## 1.7.1
 - Logging uses usedtp Logger's standard adapter (scripts/diag.mjs is the logger's template). The module's own trace list is gone: usedtp Logger keeps each module's recent entries and adds them to every report.
 - Without usedtp Logger, a report now says it was not saved instead of "queued".

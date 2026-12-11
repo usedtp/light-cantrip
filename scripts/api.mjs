@@ -1,4 +1,5 @@
-import { cfg } from "./settings.mjs";
+import { esc, actorFrom, liveRecords } from "./util.mjs";
+import { canControl as allowed } from "./auth.mjs";
 import { log } from "./diag.mjs";
 import { request } from "./net.mjs";
 import { openPicker } from "./picker.mjs";
@@ -8,16 +9,12 @@ import { isLightSpell } from "./geometry.mjs";
 
 const L = (key, data) => (data ? game.i18n.format(`LIGHTCANTRIP.menu.${key}`, data) : game.i18n.localize(`LIGHTCANTRIP.menu.${key}`));
 
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
-const record = key => (cfg.records ?? {})[key] ?? null;
-const actorFrom = uuid => { try { return fromUuidSync(uuid); } catch (err) { return null; } };
+const record = key => liveRecords()[key] ?? null;
 
+/** Whether this user may press a card button. Same rule as the GM's check: only the caster dismisses. */
 function canControl(rec, action) {
-  if (game.user.isGM) return true;
   const caster = actorFrom(rec.casterUuid);
-  const owner = actorFrom(rec.ownerUuid);
-  if (action === "dismiss") return !!caster?.isOwner;
-  return !!(caster?.isOwner || owner?.isOwner);
+  return action === "dismiss" ? allowed(game.user, caster) : allowed(game.user, caster, actorFrom(rec.ownerUuid));
 }
 
 function defaultActor() {
@@ -71,7 +68,7 @@ export const api = {
   cast,
   pick: actor => openPicker(actor ?? defaultActor()),
   record,
-  records: () => foundry.utils.deepClone(cfg.records ?? {}),
+  records: () => foundry.utils.deepClone(liveRecords()),
   canControl,
   cover: key => request("cover", { key }),
   dismiss: key => request("dismiss", { key }),
@@ -83,7 +80,7 @@ export const api = {
   /** Open the Error/Unclear dialog with the Light's state attached. usedtp Logger adds this browser's recent trace. */
   report: (category = "error", { key = null, messageId = null } = {}) => {
     const strip = r => (r ? { ...r, snapshot: undefined } : null);
-    const all = foundry.utils.deepClone(cfg.records ?? {});
+    const all = foundry.utils.deepClone(liveRecords());
     const context = {
       messageId,
       record: strip(key ? all[key] : null),

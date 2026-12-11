@@ -1,5 +1,6 @@
 import { onHook } from "./copy.mjs";
-import { cfg, houseRule } from "./settings.mjs";
+import { houseRule } from "./settings.mjs";
+import { liveRecords } from "./util.mjs";
 import { log } from "./diag.mjs";
 import { request } from "./net.mjs";
 import { postShotCard } from "./cards.mjs";
@@ -12,9 +13,10 @@ import { landingPoint, attackHits, tokenCenter, tokenElevation } from "./geometr
  *  - dnd5e.postRollAttack (after ammunition is used up): if the lit piece was fired or thrown, tell the GM where
  *    the light goes. 2024 PHB: the lit object ends up in the target's space, hit or miss. House rules: a hit
  *    sticks the light to the target (hitSticks), a miss scatters 1d8 direction and 1d4 squares (missScatter).
+ * Logging: debug for the steps, one info per shot outcome (these run in players' browsers and each info is saved).
  */
 
-const records = () => Object.values(cfg.records ?? {});
+const records = () => Object.values(liveRecords());
 
 function carriedLit(actor) {
   if (!actor) return [];
@@ -38,10 +40,10 @@ function onPreRollAttack(config) {
     if (wanted && ammo.system.type.subtype !== wanted) continue;
     config.ammunition = ammo.id;
     if (config.rolls?.[0]?.options) config.rolls[0].options.ammunition = ammo.id;
-    log().info("lit ammunition loaded", { weapon: weapon.name, ammo: ammo.name, ammoId: ammo.id });
+    log().debug("lit ammunition loaded", { weapon: weapon.name, ammo: ammo.name, ammoId: ammo.id });
     return;
   }
-  log().info("lit item does not fit this weapon", { weapon: weapon.name, wanted, lit: lit.map(r => r.originalName) });
+  log().debug("lit item does not fit this weapon", { weapon: weapon.name, wanted, lit: lit.map(r => r.originalName) });
 }
 
 function firedRecord(roll, activity) {
@@ -63,11 +65,11 @@ async function onPostRollAttack(rolls, { subject } = {}) {
   const rec = firedRecord(roll, subject);
   if (!rec) {
     if (carriedLit(subject.actor).length) {
-      log().info("attack did not use the lit item", { item: subject.item?.name, ammunition: roll.options?.ammunition ?? null, mode: roll.options?.attackMode ?? null });
+      log().debug("attack did not use the lit item", { item: subject.item?.name, ammunition: roll.options?.ammunition ?? null, mode: roll.options?.attackMode ?? null });
     }
     return;
   }
-  log().info("lit item fired", { item: rec.originalName, weapon: subject.item?.name, total: roll.total, targets: game.user.targets.size });
+  log().debug("lit item fired", { item: rec.originalName, weapon: subject.item?.name, total: roll.total, targets: game.user.targets.size });
   const ammo = subject.actor?.items.get(rec.itemId);
   if (ammo?.system?.properties?.has?.("ret")) return; // returning ammunition comes back with its light
 

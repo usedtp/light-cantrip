@@ -4,13 +4,22 @@ import { isActiveGM } from "./net.mjs";
 import { safeColor } from "./validate.mjs";
 import { parseKeywords, blockedByContainer, tokenCenter, tokenElevation } from "./geometry.mjs";
 import { OPT, serial, getRecords, actorFrom, tokensOf } from "./records.mjs";
+import { liveRecords } from "./util.mjs";
 
 /* Scene lights: keep each scene's module lights in line with the records. GM only. */
 
 const reconcileTimers = new Map();
 
+/** Does this scene hold a light of ours, or should it? Token moves on other scenes then skip the reconcile. */
+export function sceneNeedsLights(scene, records) {
+  if (scene.lights.some(l => l.getFlag(MODULE_ID, "key"))) return true;
+  return records.some(r => (r.state === "carried" ? scene.tokens.some(t => t.actor?.uuid === r.ownerUuid) : r.sceneId === scene.id));
+}
+
 export function scheduleReconcile(sceneId) {
   if (!isActiveGM() || !sceneId) return;
+  const target = game.scenes.get(sceneId);
+  if (!target || !sceneNeedsLights(target, Object.values(liveRecords()))) return;
   clearTimeout(reconcileTimers.get(sceneId));
   reconcileTimers.set(sceneId, setTimeout(() => {
     reconcileTimers.delete(sceneId);
@@ -21,10 +30,7 @@ export function scheduleReconcile(sceneId) {
 
 export function scheduleReconcileAll() {
   if (!isActiveGM()) return;
-  for (const s of game.scenes) {
-    const hasOurs = s.lights.some(l => l.getFlag(MODULE_ID, "key"));
-    if (hasOurs || s.tokens.size) scheduleReconcile(s.id);
-  }
+  for (const s of game.scenes) scheduleReconcile(s.id);
 }
 
 function blocked(owner, item, rec) {

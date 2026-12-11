@@ -131,3 +131,20 @@ test("collect brings the object back still lit (LC-10)", async () => {
   await api.dismiss(key);
   assert.equal(archer.items.get("bolts").system.quantity, 10, "merges back on dismiss");
 });
+
+test("a shot logs one info entry, the rest at debug level (LC-17)", async () => {
+  await api.castOn({ caster: archer, itemId: "bolts" });
+  const seen = [];
+  const spy = { ...Object.fromEntries(["debug", "info", "warn", "unclear"].map(l => [l, (...a) => seen.push([l, a[0]])])),
+    error: (m, e) => seen.push(["error", m, e]), async guard(l, fn) { return fn(); }, trace: () => [] };
+  globalThis.UsedtpLogger.forModule = () => spy;
+  try {
+    await shoot({ total: 25 });
+  } finally {
+    delete globalThis.UsedtpLogger.forModule;
+  }
+  const infos = seen.filter(([l]) => l === "info").map(([, m]) => m);
+  assert.ok(infos.length >= 1 && infos.filter(m => /lit projectile/.test(m)).length === 1, `one shot outcome, got ${JSON.stringify(infos)}`);
+  assert.ok(seen.some(([l, m]) => l === "debug" && m === "lit item fired"));
+  assert.ok(!seen.some(([l]) => l === "error"));
+});
