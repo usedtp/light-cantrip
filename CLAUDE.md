@@ -1,0 +1,25 @@
+# Light Cantrip: guide for agents
+
+Foundry VTT v14 module for dnd5e 6.x: the Light cantrip on an object, carried, thrown or fired, with the scene light following it. Entry point: scripts/main.mjs. Read the test lines of docs/LEARNINGS.md before changing anything (`grep -n -i -A1 "test\|mock\|kit" docs/LEARNINGS.md`); add a line there for every bug you find or rule you learn.
+
+## Files
+- Pure, no Foundry documents: `geometry.mjs` (landing, reach, containers, projectiles), `auth.mjs` (who may act), `validate.mjs` (GM request payloads), `util.mjs`.
+- GM side, imports one way: `records.mjs` (store, `serial()`) and `auth.mjs`, then `lights.mjs` (scene lights, `diffLights`), then `spell.mjs` (cast, cover, end), then `watch.mjs` (hooks), then `gm.mjs` (wiring only).
+- Player side: `net.mjs` (GM requests through usedtp Logger's GM helper), `api.mjs` (menu and macro api), `picker.mjs` (item picker window), `attack.mjs` (dnd5e attack hook), `cards.mjs` (chat cards).
+- `copy.mjs` which loaded copy acts during a logger dry run: register hooks with `onHook()`, never bare `Hooks.on`.
+- `settings.mjs` settings and house rules (`houseRule(key)`); `selftest.mjs` the live self-test; `diag.mjs` the logger template (change only MODULE_ID and TITLE).
+
+## Tests
+- How to write and run tests: the usedtp testing guide, foundry-testing/TESTING-GUIDE.md in the project's shared folder (/mnt/project-files). Follow it.
+- `npm install` once. `npm test` runs tests/*.test.mjs on node:test and prints only failures.
+- One file while working: `node --test --test-reporter=spec tests/rules.test.mjs`; one test: add `--test-name-pattern "<part of the name>"`.
+- Before each commit: `npm run check` runs what CI runs (syntax, lint, tests, module.json and CHANGELOG, coverage floor).
+- Setup: tests/helpers/env.mjs on the shared kit v2 (`installWorld` from `usedtp-logger/test-kit`). Never mock `game`, `ui`, `Hooks`, `foundry` or `CONFIG` in a test file; add what the kit lacks to the helper with a `KIT-GAP:` comment.
+- Timers are fake in every file that calls `setup()`: `await env.wait(ms)` advances time and settles; never wait on a real timer.
+
+## Rules for changes
+- Branch and PR; merge only after the "check / check" CI job passes.
+- Test-only changes merge without a release. A change under scripts/, lang/ or styles/ bumps module.json version and adds a CHANGELOG `## x.y.z` entry in the same PR; the release workflow builds the tag, zip and manifest. Never delete, overwrite or re-tag a release.
+- Every departure from the 2024 PHB is a house rule, off by default (docs/LEARNINGS.md, Rules).
+- The usedtp-logger pin is the same SHA in package.json and .github/workflows/check.yml (`uses` and `ci-ref`).
+- No player character names anywhere (code, tests, docs, commits).
