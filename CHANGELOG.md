@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+- No change in play. The GM file (scripts/gm.mjs, 544 lines) is split by job: records.mjs (the record store), auth.mjs (who may do what), spell.mjs (cast, end, collect, expire, shots), lights.mjs (scene lights) and watch.mjs (world hooks). gm.mjs only wires them up.
+- New tests for the permission checks and the scene light diff, which now run without Foundry.
+
 ## 1.6.0
 - 2024 PHB by default. With Allow house rules off, Light now follows the PHB only:
   - Light lasts 1 hour of game time, then ends ("1 hour has passed"). A Light already on when you update gets its hour from then.
