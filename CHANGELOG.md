@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.3
+- Fix (review LC-8): firing the last lit bolt or throwing a lit weapon could end the Light on a slow connection, while the chat card still said where it landed. The GM waited a fixed 3 seconds for the shot; it now waits 20 seconds, longer than a player ever waits for the GM. The player's browser also tells the GM where the shot went before it posts the card, and posts no card when the GM did not place the light.
+- Faster (review LC-9): casting, covering, dismissing, collecting and ending a Light now check only the scenes that Light can touch (its owner's scenes, where it landed, and where its light was), not every scene in the world. The open-container names are read once per check instead of once per Light.
+
 ## 1.7.2
 - Faster: token moves on scenes with no Light, and no Light of this module's, no longer start a light check (each was a timer and a scan of every Light).
 - Smaller saves: each Light now keeps only what is needed to give the object back (no stats, sort, folder or ownership). An object from a compendium leaves out its description, which is copied back from the compendium when needed. Lights from older versions still give their objects back as before.

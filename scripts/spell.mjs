@@ -7,7 +7,7 @@ import {
   OPT, DURATION_S, getRecords, saveRecords, actorFrom, tokensOf, firstTokenAnywhere, requireRecord, slimSnapshot, itemFromSnapshot
 } from "./records.mjs";
 import { canControl, handoffProblem } from "./auth.mjs";
-import { scheduleReconcile, scheduleReconcileAll } from "./lights.mjs";
+import { scheduleReconcile, scheduleReconcileFor } from "./lights.mjs";
 
 /* The spell itself: cast, end, cover, dismiss, collect, expire and fired. GM only, run through serial(). */
 
@@ -89,7 +89,7 @@ export async function cast({ casterUuid, ownerUuid, itemId, color }, user) {
   await saveRecords(records);
   log().info("cast", { by: user?.name, caster: caster.name, owner: owner.name, item: fresh.name, split: record.split, handoff });
   await postCastCard(record);
-  scheduleReconcileAll();
+  scheduleReconcileFor(key);
   return { key };
 }
 
@@ -116,7 +116,7 @@ export async function endRecord(key, reason, { restore = true } = {}) {
   }
   log().info("end", { reason, caster: rec.casterName, item: rec.originalName, state: rec.state });
   await postEndNote(rec, reason);
-  scheduleReconcileAll();
+  scheduleReconcileFor(key, rec);
   return true;
 }
 
@@ -161,7 +161,7 @@ export async function setCover({ key, covered }, user) {
   records[key].covered = covered ?? !rec.covered;
   await saveRecords(records);
   log().info(records[key].covered ? "covered" : "uncovered", { by: user?.name, item: rec.originalName });
-  scheduleReconcileAll();
+  scheduleReconcileFor(key);
   return { covered: records[key].covered };
 }
 
@@ -197,7 +197,7 @@ export async function collect({ key }, user) {
   Object.assign(records[key], { state: "carried", itemId, sceneId: null, tokenId: null, x: null, y: null, elevation: 0, combatId: null, covered: false });
   await saveRecords(records);
   log().info("collected, still lit", { by: user?.name, item: rec.originalName });
-  scheduleReconcileAll();
+  scheduleReconcileFor(key);
   return true;
 }
 

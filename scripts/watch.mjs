@@ -3,10 +3,18 @@ import { log } from "./diag.mjs";
 import { tokenCenter, tokenElevation } from "./geometry.mjs";
 import { postCollectCard } from "./cards.mjs";
 import { OPT, serial, getRecords, saveRecords, actorFrom } from "./records.mjs";
-import { scheduleReconcile, scheduleReconcileAll } from "./lights.mjs";
+import { scheduleReconcile, scheduleReconcileFor } from "./lights.mjs";
 import { endRecord } from "./spell.mjs";
+import { TIMEOUT_MS } from "./net.mjs";
 
 /* Watching the world: tokens, items, scenes and combats that move or end a Light. GM only. */
+
+/*
+ * Firing the last lit piece deletes the item before the shot reaches the GM. The GM ends a Light whose item stays
+ * gone, but only after the player's request could no longer arrive: longer than the player's own wait for the GM.
+ * A fixed 3 seconds ended Lights on a slow connection while the shot card still said where they landed (LC-8).
+ */
+export const ITEM_GONE_GRACE_MS = TIMEOUT_MS + 5000;
 
 const POSITION_KEYS = ["x", "y", "elevation", "width", "height"];
 
@@ -59,7 +67,7 @@ export async function onCreateItem(item, options) {
   rec.itemId = item.id;
   await saveRecords(records);
   log().info("light moved with object", { to: item.actor.name, item: rec.originalName });
-  scheduleReconcileAll();
+  scheduleReconcileFor(key);
 }
 
 export function onDeleteItem(item, options) {
@@ -67,13 +75,12 @@ export function onDeleteItem(item, options) {
   const key = item.getFlag(MODULE_ID, FLAG);
   if (!key) return;
   const ownerUuid = item.actor?.uuid;
-  // Firing the last piece also deletes the item; the attack report arrives within moments.
   setTimeout(() => serial("item gone check", async () => {
     const rec = getRecords()[key];
     if (!rec || rec.state !== "carried" || rec.itemId !== item.id || rec.ownerUuid !== ownerUuid) return;
     if (actorFrom(ownerUuid)?.items.get(item.id)) return;
     await endRecord(key, "itemGone", { restore: false });
-  }).catch(() => null), 3000);
+  }).catch(() => null), ITEM_GONE_GRACE_MS);
 }
 
 export function onUpdateItem(item, change) {

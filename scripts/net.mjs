@@ -9,7 +9,8 @@ import { acting } from "./copy.mjs";
  * Never trust a user id inside a payload: on v14 a socket message does not say who sent it.
  */
 
-const TIMEOUT_MS = 15000;
+/** How long a player waits for the GM. The GM waits longer before it gives up on a shot (watch.mjs). */
+export const TIMEOUT_MS = 15000;
 const helper = () => globalThis.UsedtpLogger?.gm ?? game.modules?.get("usedtp-logger")?.api?.gm ?? null;
 
 export const isActiveGM = () => !!game.user?.isGM && game.users?.activeGM?.id === game.user.id;

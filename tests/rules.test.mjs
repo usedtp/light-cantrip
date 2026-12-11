@@ -148,3 +148,51 @@ test("a shot logs one info entry, the rest at debug level (LC-17)", async () => 
   assert.ok(seen.some(([l, m]) => l === "debug" && m === "lit item fired"));
   assert.ok(!seen.some(([l]) => l === "error"));
 });
+
+test("a shot reaches the GM before its card is posted (LC-8)", async () => {
+  await api.castOn({ caster: archer, itemId: "bolts" });
+  const create = ChatMessage.create;
+  let stateAtCard = null;
+  ChatMessage.create = async d => {
+    if (d.flags?.["light-cantrip"]?.kind === "shot") stateAtCard = records()[key]?.state ?? "gone";
+    return create(d);
+  };
+  try {
+    await shoot({ total: 20 });
+  } finally {
+    ChatMessage.create = create;
+  }
+  assert.equal(stateAtCard, "ground", "the card says where the light landed only once the GM placed it");
+});
+
+test("a shot the GM never answers posts no card (LC-8)", async () => {
+  await api.castOn({ caster: archer, itemId: "bolts" });
+  const gm = globalThis.UsedtpLogger.gm;
+  const request = gm.request;
+  gm.request = async () => ({ ok: false, reason: "timeout" }); // slow connection: the player's wait ran out
+  const before = env.cards.length;
+  try {
+    await shoot({ total: 20 });
+  } finally {
+    gm.request = request;
+  }
+  assert.equal(env.cards.length, before, "no card says where a light landed when the GM did not place it");
+});
+
+test("the GM waits longer than the player's request before it ends a Light whose item is gone (LC-8)", async t => {
+  const { ITEM_GONE_GRACE_MS } = await import("../scripts/watch.mjs");
+  const { TIMEOUT_MS } = await import("../scripts/net.mjs");
+  assert.ok(ITEM_GONE_GRACE_MS > TIMEOUT_MS, "a shot the player still waits on can always arrive");
+  await api.castOn({ caster: archer, itemId: "bolts" });
+  const lit = archer.items.get(records()[key].itemId);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  await archer.deleteEmbeddedDocuments("Item", [lit.id]); // last piece used up, the shot report not here yet
+  await env.fire("deleteItem", lit, {}); // the mock does not fire document hooks
+  t.mock.timers.tick(3500);
+  await Promise.resolve();
+  assert.equal(records()[key]?.state, "carried", "still lit after the old 3 seconds");
+  t.mock.timers.tick(ITEM_GONE_GRACE_MS);
+  t.mock.timers.reset();
+  await env.settle(20);
+  assert.equal(records()[key], undefined, "no shot came: the Light ends");
+});

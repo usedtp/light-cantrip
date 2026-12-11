@@ -59,6 +59,17 @@ function firedRecord(roll, activity) {
   return null;
 }
 
+/**
+ * Tell the GM where the shot went, then post the card. The GM goes first: by now dnd5e may have deleted the last
+ * lit piece, and the card should only say where the light landed once the GM has placed it (LC-8).
+ */
+async function shoot(rec, where, text, extra) {
+  const ok = await request("fired", { key: rec.key, ...where });
+  if (ok !== true) return false;
+  await postShotCard(rec, text, extra);
+  return true;
+}
+
 async function onPostRollAttack(rolls, { subject } = {}) {
   const roll = rolls?.[0];
   if (!roll || !subject) return;
@@ -86,10 +97,9 @@ async function onPostRollAttack(rolls, { subject } = {}) {
       return;
     }
     ui.notifications.warn(game.i18n.localize("LIGHTCANTRIP.attack.noTarget"));
-    await postShotCard(rec, game.i18n.format("LIGHTCANTRIP.attack.noTargetCard", { item: rec.originalName }),
-      { speaker: ChatMessage.getSpeaker({ actor: subject.actor }) });
     log().unclear(`no-target-${rec.key}`, "lit projectile fired with no target; light dropped at the shooter", { item: rec.originalName });
-    return request("fired", { key: rec.key, state: "ground", sceneId: scene.id, x: at.x, y: at.y, elevation: tokenElevation(shooter) });
+    return shoot(rec, { state: "ground", sceneId: scene.id, x: at.x, y: at.y, elevation: tokenElevation(shooter) },
+      game.i18n.format("LIGHTCANTRIP.attack.noTargetCard", { item: rec.originalName }), { speaker: ChatMessage.getSpeaker({ actor: subject.actor }) });
   }
 
   const ac = roll.options?.target ?? targetToken.actor?.system?.attributes?.ac?.value;
@@ -99,14 +109,14 @@ async function onPostRollAttack(rolls, { subject } = {}) {
   const speaker = ChatMessage.getSpeaker({ actor: subject.actor });
   if (hit && houseRule("hitSticks")) {
     log().info("lit projectile hit, light sticks", { item: rec.originalName, target: targetToken.name, total: roll.total, ac });
-    await postShotCard(rec, game.i18n.format("LIGHTCANTRIP.attack.hit", { item: rec.originalName, target: targetToken.name }), { speaker });
-    return request("fired", { key: rec.key, state: "attached", sceneId: scene.id, tokenId: targetToken.id });
+    return shoot(rec, { state: "attached", sceneId: scene.id, tokenId: targetToken.id },
+      game.i18n.format("LIGHTCANTRIP.attack.hit", { item: rec.originalName, target: targetToken.name }), { speaker });
   }
   if (hit || !houseRule("missScatter")) {
     const at = tokenCenter(targetToken, size);
     log().info(`lit projectile ${hit ? "hit" : "missed"}, light in the target's space`, { item: rec.originalName, target: targetToken.name, total: roll.total, ac });
-    await postShotCard(rec, game.i18n.format(`LIGHTCANTRIP.attack.${hit ? "hitDrop" : "missDrop"}`, { item: rec.originalName, target: targetToken.name }), { speaker });
-    return request("fired", { key: rec.key, state: "ground", sceneId: scene.id, x: at.x, y: at.y, elevation: tokenElevation(targetToken) });
+    return shoot(rec, { state: "ground", sceneId: scene.id, x: at.x, y: at.y, elevation: tokenElevation(targetToken) },
+      game.i18n.format(`LIGHTCANTRIP.attack.${hit ? "hitDrop" : "missDrop"}`, { item: rec.originalName, target: targetToken.name }), { speaker });
   }
 
   // Miss: d8 picks the direction, d4 the distance in squares from the target.
@@ -115,12 +125,12 @@ async function onPostRollAttack(rolls, { subject } = {}) {
   const center = tokenCenter(targetToken, size);
   const rect = scene.dimensions?.sceneRect;
   const land = landingPoint(center, dirRoll.total, distRoll.total, size, rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : undefined);
-  await postShotCard(rec, game.i18n.format("LIGHTCANTRIP.attack.miss", {
-    item: rec.originalName, squares: distRoll.total, feet: distRoll.total * scene.grid.distance,
-    units: scene.grid.units ?? "ft", dir: land.dir, target: targetToken.name
-  }), { rolls: [dirRoll, distRoll], speaker });
   log().info("lit projectile missed", { item: rec.originalName, target: targetToken.name, d8: dirRoll.total, d4: distRoll.total });
-  return request("fired", { key: rec.key, state: "ground", sceneId: scene.id, x: land.x, y: land.y, elevation: tokenElevation(targetToken) });
+  return shoot(rec, { state: "ground", sceneId: scene.id, x: land.x, y: land.y, elevation: tokenElevation(targetToken) },
+    game.i18n.format("LIGHTCANTRIP.attack.miss", {
+      item: rec.originalName, squares: distRoll.total, feet: distRoll.total * scene.grid.distance,
+      units: scene.grid.units ?? "ft", dir: land.dir, target: targetToken.name
+    }), { rolls: [dirRoll, distRoll], speaker });
 }
 
 export function registerAttack() {

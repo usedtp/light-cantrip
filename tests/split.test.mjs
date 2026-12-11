@@ -57,7 +57,7 @@ test("diffLights: moves and recolors a light, and a bad color stays the default"
 });
 
 const { slimSnapshot, itemFromSnapshot } = await import("../scripts/records.mjs");
-const { sceneNeedsLights } = await import("../scripts/lights.mjs");
+const { sceneNeedsLights, scenesForRecord } = await import("../scripts/lights.mjs");
 
 test("slimSnapshot keeps what remaking the object needs (LC-16)", async () => {
   const item = {
@@ -97,4 +97,19 @@ test("sceneNeedsLights: only scenes with our lights or a Light's token (LC-16)",
   assert.equal(sceneNeedsLights(scene("s2", []), [ground]), true);
   assert.equal(sceneNeedsLights(scene("s3", [], [{ getFlag: () => "old" }]), []), true, "a leftover light is cleaned up");
   assert.equal(sceneNeedsLights(scene("s3", [{ actor: { uuid: "Actor.a" } }]), []), false, "no Lights, nothing to do");
+});
+
+test("scenesForRecord: a click checks only the scenes that Light can touch (LC-9)", () => {
+  const coll = arr => ({ some: f => arr.some(f) });
+  const light = key => ({ getFlag: () => key });
+  const scene = (id, tokens = [], lights = []) => ({ id, tokens: coll(tokens), lights: coll(lights) });
+  const world = Array.from({ length: 30 }, (_, i) => scene(`x${i}`, [{ actor: { uuid: "Actor.other" } }], [light("k2")]));
+  world.push(scene("home", [{ actor: { uuid: "Actor.a" } }]));
+  world.push(scene("camp", [{ actor: { uuid: "Actor.a" } }], [light("k1")]));
+  world.push(scene("field", [], [light("k1")]));
+  const carried = { state: "carried", ownerUuid: "Actor.a" };
+  assert.deepEqual(scenesForRecord(world, "k1", carried).sort(), ["camp", "field", "home"], "owner's scenes and old lights, not 30 others");
+  assert.deepEqual(scenesForRecord(world, "k1", { state: "ground", sceneId: "home" }).sort(), ["camp", "field", "home"]);
+  assert.deepEqual(scenesForRecord(world, "k1", undefined).sort(), ["camp", "field"], "an ended Light: only where its lights are");
+  assert.deepEqual(scenesForRecord(world, "k3", { state: "attached", sceneId: "x4" }), ["x4"]);
 });

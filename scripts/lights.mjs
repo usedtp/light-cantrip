@@ -16,10 +16,24 @@ export function sceneNeedsLights(scene, records) {
   return records.some(r => (r.state === "carried" ? scene.tokens.some(t => t.actor?.uuid === r.ownerUuid) : r.sceneId === scene.id));
 }
 
-export function scheduleReconcile(sceneId) {
+/**
+ * Scenes one Light can touch: a scene with a light flagged with its key (where it was), the scene it landed on,
+ * and, while carried, every scene with its owner's token. rec may be gone (an ended Light). Pure, so it runs in Node tests.
+ */
+export function scenesForRecord(scenes, key, rec) {
+  const ids = new Set();
+  for (const s of scenes) {
+    if (s.lights.some(l => l.getFlag(MODULE_ID, "key") === key)) ids.add(s.id);
+    else if (rec && rec.state !== "carried" && rec.sceneId === s.id) ids.add(s.id);
+    else if (rec?.state === "carried" && s.tokens.some(t => t.actor?.uuid === rec.ownerUuid)) ids.add(s.id);
+  }
+  return [...ids];
+}
+
+export function scheduleReconcile(sceneId, records = Object.values(liveRecords())) {
   if (!isActiveGM() || !sceneId) return;
   const target = game.scenes.get(sceneId);
-  if (!target || !sceneNeedsLights(target, Object.values(liveRecords()))) return;
+  if (!target || !sceneNeedsLights(target, records)) return;
   clearTimeout(reconcileTimers.get(sceneId));
   reconcileTimers.set(sceneId, setTimeout(() => {
     reconcileTimers.delete(sceneId);
@@ -28,14 +42,22 @@ export function scheduleReconcile(sceneId) {
   }, 150));
 }
 
-export function scheduleReconcileAll() {
+/** Reconcile only the scenes one Light can touch (LC-9). Pass rec when the record is already gone. */
+export function scheduleReconcileFor(key, rec = liveRecords()[key]) {
   if (!isActiveGM()) return;
-  for (const s of game.scenes) scheduleReconcile(s.id);
+  const records = Object.values(liveRecords());
+  for (const id of scenesForRecord(game.scenes, key, rec)) scheduleReconcile(id, records);
 }
 
-function blocked(owner, item, rec) {
+/** Every scene: at ready, when nothing narrower is known. */
+export function scheduleReconcileAll() {
+  if (!isActiveGM()) return;
+  const records = Object.values(liveRecords());
+  for (const s of game.scenes) scheduleReconcile(s.id, records);
+}
+
+function blocked(owner, item, rec, keywords) {
   if (rec.covered) return true;
-  const keywords = parseKeywords(cfg.openContainers);
   const lookup = id => {
     const c = owner.items.get(id);
     return c ? { name: c.name, container: c.system?.container ?? null } : null;
@@ -44,12 +66,12 @@ function blocked(owner, item, rec) {
 }
 
 /** Where a record's light should be on this scene, or null. */
-function placement(scene, rec) {
+function placement(scene, rec, keywords) {
   const size = scene.grid.size;
   if (rec.state === "carried") {
     const owner = actorFrom(rec.ownerUuid);
     const item = owner?.items.get(rec.itemId);
-    if (!item || (item.system.quantity ?? 1) < 1 || blocked(owner, item, rec)) return null;
+    if (!item || (item.system.quantity ?? 1) < 1 || blocked(owner, item, rec, keywords)) return null;
     const t = tokensOf(scene, rec.ownerUuid)[0];
     if (!t) return null;
     return { ...tokenCenter(t, size), elevation: tokenElevation(t) };
@@ -112,8 +134,9 @@ export function diffLights(existing, want, records, radii) {
 async function reconcile(scene) {
   const records = getRecords();
   const want = new Map();
+  const keywords = parseKeywords(cfg.openContainers); // once per reconcile, not once per Light (LC-9)
   for (const rec of Object.values(records)) {
-    const at = placement(scene, rec);
+    const at = placement(scene, rec, keywords);
     if (at) want.set(rec.key, at);
   }
   const existing = scene.lights.filter(l => l.getFlag(MODULE_ID, "key")).map(l => ({
