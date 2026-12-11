@@ -15,6 +15,7 @@ Foundry VTT v14 module for dnd5e 6.x: the Light cantrip on an object, carried, t
 - One file while working: `node --test --test-reporter=spec tests/rules.test.mjs`; one test: add `--test-name-pattern "<part of the name>"`.
 - Before each commit: `npm run check` runs what CI runs (syntax, lint, tests, module.json and CHANGELOG, coverage floor).
 - Setup: tests/helpers/env.mjs on the shared kit v2 (`installWorld` from `usedtp-logger/test-kit`). Never mock `game`, `ui`, `Hooks`, `foundry` or `CONFIG` in a test file; add what the kit lacks to the helper with a `KIT-GAP:` comment.
+- Coverage floor: coverage-baseline.json holds each script's percent of lines run; CI fails a drop. After adding tests, raise it with `node node_modules/usedtp-logger/ci/coverage.mjs --write`; never lower it to get green.
 - Timers are fake in every file that calls `setup()`: `await env.wait(ms)` advances time and settles; never wait on a real timer.
 
 ## Rules for changes

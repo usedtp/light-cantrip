@@ -8,6 +8,7 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - Item copies follow Foundry in kit v2: `toObject()` has `_id`, and creating from data without `_id` makes a new document. A first mock that kept `id` made the split piece replace the stack. (2026-12-11, gm.test.mjs failed until fixed)
 - `game.settings.get` returns a copy, as Foundry does (KIT-GAP in the helper: the kit returns the stored value), so code that edits a fetched records object without saving is caught. (2026-12-11)
 - Kit v2 fires document hooks on create, update and delete: never fire `deleteItem` by hand after a delete, or the handler runs twice. A flag set to null stays null (`getFlag` gives null, not undefined), as in Foundry; the old mock deleted it. (2026-12-11, gm.test.mjs failed until changed)
+- Coverage floor is on: coverage-baseline.json, checked by `npm run check` and CI (logger bd31fd3). selftest.mjs is low (9%) because it runs only live in Foundry. (2026-12-11)
 
 ## GM requests (1.5.0)
 - scripts/net.mjs registers each action with `UsedtpLogger.gm.register` at init, with a validator from scripts/validate.mjs. A handler throws an Error whose message the sender sees; net.mjs wraps it as `{ error }` so the helper does not log it as a crash and the player still gets the text. (2026-12-11)
