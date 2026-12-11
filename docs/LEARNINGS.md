@@ -43,3 +43,9 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - A player's info log entries are saved as files; keep per-attack steps at debug and one info per outcome. tests/rules.test.mjs counts them. (2026-12-11, review LC-17)
 - scheduleReconcile returns early unless the scene holds a module light or a token of a Light's owner, or a Light landed there (`sceneNeedsLights`). Any new record state must be handled there too, or its light is never placed. (2026-12-11, review LC-16)
 - Helpers shared by several files live in scripts/util.mjs (`esc`, `actorFrom`, `liveRecords`); permission rules live only in scripts/auth.mjs. (2026-12-11, review LC-14)
+
+## Shots and scene checks (1.7.3)
+- dnd5e deletes the last lit piece before the shot report reaches the GM. Any GM wait for a player's report must be longer than the player's request timeout (`TIMEOUT_MS` in net.mjs); `ITEM_GONE_GRACE_MS` in watch.mjs is that plus 5 seconds. A fixed 3 seconds ended Lights on slow connections. (2026-12-11, review LC-8; tests/rules.test.mjs fails with 3000)
+- A player's browser sends "fired" first and posts the shot card only when the GM answers true (`shoot()` in attack.mjs). A card posted before the GM placed the light can describe a light that never appears. (2026-12-11, review LC-8)
+- After a change to one Light, call `scheduleReconcileFor(key, rec)`, not `scheduleReconcileAll()`. It finds scenes by a light flagged with the key, the landing scene, and the owner's tokens; pass the old record when it is already deleted (endRecord). `scheduleReconcileAll()` is for ready only. (2026-12-11, review LC-9; tests/split.test.mjs)
+- The local mock does not fire document hooks: `deleteEmbeddedDocuments` only removes the item. Fire `deleteItem` yourself with `env.fire`. Use `t.mock.timers` for long waits, and `reset()` before `env.settle`, which needs a real timer. (2026-12-11, the grace test failed until it fired the hook)
