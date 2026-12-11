@@ -6,8 +6,8 @@
     "refused": "Light Cantrip: the GM's browser refused the request ({reason}).",
     "settings": {
       "allowHandoff": {
-        "name": "Allow hand-off",
-        "hint": "An ally within reach can hand an object to the caster, who lights it and hands it back (2024 PHB: the object can't be worn or carried by someone else when touched). Off: casters can only pick their own items."
+        "name": "House rule: hand-off from an ally",
+        "hint": "Needs Allow house rules. An ally within reach can hand an object over; the caster lights it and it goes back to them, in one step. The 2024 PHB says the object can't be carried by someone else when touched."
       },
       "handoffRange": {
         "name": "Hand-off reach",
@@ -40,6 +40,18 @@
       "defaultColor": {
         "name": "Default light color",
         "hint": "Color the picker starts with. Remembered from your last cast."
+      },
+      "untilDismissed": {
+        "name": "House rule: Light lasts until dismissed",
+        "hint": "Needs Allow house rules. The Light never runs out; it ends when the caster dismisses it or casts again. The 2024 PHB gives 1 hour."
+      },
+      "hitSticks": {
+        "name": "House rule: a lit shot that hits sticks to the target",
+        "hint": "Needs Allow house rules. A hit attaches the light to the target and it moves with them. PHB: the object ends up in the target's space."
+      },
+      "missScatter": {
+        "name": "House rule: a lit shot that misses scatters",
+        "hint": "Needs Allow house rules. A miss lands 1d4 squares from the target in a 1d8 direction. PHB: the object ends up in the target's space."
       }
     },
     "picker": {
@@ -75,11 +87,11 @@
       "castTitle": "Light",
       "cast": "{caster} casts Light on {item} ({owner}).",
       "handoff": "{owner} handed it to {caster}, who lit it and handed it back.",
-      "rule": "Bright light 20 ft, dim 20 ft more. Stays on until the caster clicks Dismiss, casts Light again, or the object is collected.",
+      "rule": "Bright light 20 ft, dim 20 ft more, for 1 hour of game time. Ends early if the caster dismisses it or casts Light again.",
       "coverToggle": "Cover / Uncover",
       "dismiss": "Dismiss (end the light)",
       "collect": "Collect",
-      "collectPrompt": "{owner}: collect the lit {item}? Collecting ends the light.",
+      "collectPrompt": "{owner}: collect the lit {item}? It stays lit.",
       "ended": "{caster}'s Light on {item} ends: {reason}.",
       "over": "This Light has ended.",
       "reason": {
@@ -89,17 +101,21 @@
         "collected": "collected",
         "changedHands": "it changed hands",
         "itemGone": "the object is gone",
-        "gm": "ended by the GM"
+        "gm": "ended by the GM",
+        "expired": "1 hour has passed"
       },
       "reportPrompt": "Problem?",
       "reportError": "Error",
-      "reportUnclear": "Unexpected"
+      "reportUnclear": "Unexpected",
+      "ruleUntilDismissed": "Bright light 20 ft, dim 20 ft more. House rule: stays on until the caster dismisses it or casts Light again."
     },
     "attack": {
       "noTarget": "No target: the lit projectile's light dropped at your feet. Target a token before firing.",
       "miss": "The lit {item} lands {squares} squares ({feet} {units}) {dir} of {target}.",
       "noTargetCard": "No target was selected, so the lit {item} dropped at the shooter's feet. Target a token (T) before firing.",
-      "hit": "The lit {item} hits {target}. The light goes with {target}."
+      "hit": "The lit {item} hits {target}. The light goes with {target}.",
+      "hitDrop": "The lit {item} hits {target}. The light is in {target}'s space.",
+      "missDrop": "The lit {item} misses {target} and lands in {target}'s space."
     },
     "err": {
       "noActor": "Caster or owner not found.",
@@ -107,7 +123,7 @@
       "notObject": "That is not an object that can be lit.",
       "noQuantity": "None left to light.",
       "noSpell": "That Light has already ended.",
-      "handoffOff": "The GM has turned off hand-offs: pick one of your own items.",
+      "handoffOff": "Hand-off is a house rule and is off: pick one of your own items.",
       "handoffTokens": "Both tokens must be on the same scene for a hand-off.",
       "handoffRange": "The ally must be within {range} {units} to hand it over.",
       "handoffAlly": "Only an ally can hand an object over.",
@@ -118,6 +134,26 @@
         "label": "Goes dark when it changes hands",
         "hint": "Dragging or trading the lit object to another character ends the Light. Firing, throwing and hand-off do not count.",
         "phb": "PHB: a lit object keeps shining when it changes hands."
+      },
+      "allowHandoff": {
+        "label": "Hand-off from an ally",
+        "hint": "An ally within reach hands an object over, the caster lights it and hands it back, in one step.",
+        "phb": "PHB: the object can't be worn or carried by someone else when touched."
+      },
+      "untilDismissed": {
+        "label": "Light lasts until dismissed",
+        "hint": "The Light never runs out; it ends when the caster dismisses it or casts again.",
+        "phb": "PHB: Light lasts 1 hour."
+      },
+      "hitSticks": {
+        "label": "A lit shot that hits sticks to the target",
+        "hint": "The light moves with the target until collected.",
+        "phb": "PHB: the object ends up in the target's space."
+      },
+      "missScatter": {
+        "label": "A lit shot that misses scatters",
+        "hint": "A miss lands 1d4 squares from the target in a 1d8 direction.",
+        "phb": "PHB: the object ends up in the target's space."
       }
     }
   }

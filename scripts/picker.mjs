@@ -1,4 +1,4 @@
-import { cfg } from "./settings.mjs";
+import { cfg, houseRule } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { request } from "./net.mjs";
 import { PHYSICAL_TYPES, isProjectile, reachDistance } from "./geometry.mjs";
@@ -21,7 +21,7 @@ function casterToken(actor) {
 
 /** Allies whose items can be handed over: friendly tokens within reach on the same scene. */
 function allies(caster) {
-  if (!cfg.allowHandoff) return [];
+  if (!houseRule("allowHandoff")) return [];
   const ct = casterToken(caster);
   if (!ct) return [];
   const scene = ct.parent;

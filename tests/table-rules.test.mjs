@@ -15,7 +15,7 @@ globalThis.game = {
 
 const { registerSettings, registerWithHub } = await import("../scripts/settings.mjs");
 const { log } = await import("../scripts/diag.mjs");
-const KEYS = ["allowHomebrew", "darkOnHandChange"];
+const KEYS = ["allowHomebrew", "darkOnHandChange", "allowHandoff", "untilDismissed", "hitSticks", "missScatter"];
 let pass = 0;
 const ok = (c, m) => { assert.ok(c, m); pass++; };
 
@@ -28,11 +28,12 @@ ok(got === null, "hub off: nothing registered");
 hubActive = true;
 registerSettings();
 ok(KEYS.every(k => defs.get(k).config === false && defs.get(k).scope === "world"), "hub on: off the settings page, still world settings");
-ok(defs.get("allowHandoff").config === true, "normal settings stay on the page");
+ok(defs.get("handoffRange").config === true, "normal settings stay on the page");
+ok(KEYS.slice(1).every(k => defs.get(k).default === false), "every house rule is off by default");
 registerWithHub();
 ok(got[0] === "light-cantrip" && got[1].allowKey === "allowHomebrew", "allow key");
-assert.deepEqual(got[1].rules.map(r => r.key), ["darkOnHandChange"]); pass++;
-ok(got[1].rules[0].phb.startsWith("PHB: ") && !got[1].rules[0].label.startsWith("LIGHTCANTRIP"), "localized text");
+assert.deepEqual(got[1].rules.map(r => r.key), KEYS.slice(1)); pass++;
+ok(got[1].rules.every(r => r.phb.startsWith("PHB: ") && !r.label.startsWith("LIGHTCANTRIP") && !r.hint.startsWith("LIGHTCANTRIP")), "localized text");
 
 boom = true;
 await log().guard("table rules register", () => registerWithHub());

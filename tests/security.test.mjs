@@ -76,6 +76,9 @@ test("only a GM can end any Light", async () => {
 });
 
 test("hand-off only from an ally, never from a foe's inventory (LC-2)", async () => {
+  // Hand-off is a house rule from 1.6.0.
+  env.store.set("light-cantrip.allowHomebrew", true);
+  env.store.set("light-cantrip.allowHandoff", true);
   await api.castOn({ caster: mine, owner: foe, itemId: "club" });
   assert.equal(records()[mine.uuid], undefined);
   assert.ok(errors().includes("LIGHTCANTRIP.err.handoffAlly"), JSON.stringify(env.notes));

@@ -2,6 +2,9 @@ export const MODULE_ID = "light-cantrip";
 export const FLAG = "lit";
 const HUB = "table-rules";
 
+/** House rules: each counts only while "Allow house rules" is on. Off, the module follows the 2024 PHB. */
+export const HOUSE_RULES = ["darkOnHandChange", "allowHandoff", "untilDismissed", "hitSticks", "missScatter"];
+
 const S = key => `LIGHTCANTRIP.settings.${key}`;
 
 export function registerSettings() {
@@ -9,12 +12,11 @@ export function registerSettings() {
     name: `${S(key)}.name`, hint: `${S(key)}.hint`, config: true, ...data
   });
 
-  reg("allowHandoff", { scope: "world", type: Boolean, default: true });
-  reg("handoffRange", { scope: "world", type: Number, default: 5 });
   // While Table Rules is on, the house rules are edited in its window instead of on this module's settings page.
   const config = !(game.modules?.get(HUB)?.active === true);
   reg("allowHomebrew", { scope: "world", type: Boolean, default: false, config });
-  reg("darkOnHandChange", { scope: "world", type: Boolean, default: false, config });
+  for (const key of HOUSE_RULES) reg(key, { scope: "world", type: Boolean, default: false, config });
+  reg("handoffRange", { scope: "world", type: Number, default: 5 });
   reg("openContainers", { scope: "world", type: String, default: "Quiver" });
   reg("brightRadius", { scope: "world", type: Number, default: 20 });
   reg("dimRadius", { scope: "world", type: Number, default: 40 });
@@ -33,7 +35,7 @@ export function registerWithHub() {
   hub.api.register(MODULE_ID, {
     title: "Light Cantrip",
     allowKey: "allowHomebrew",
-    rules: [{ key: "darkOnHandChange", label: t("darkOnHandChange.label"), hint: t("darkOnHandChange.hint"), phb: t("darkOnHandChange.phb") }]
+    rules: HOUSE_RULES.map(key => ({ key, label: t(`${key}.label`), hint: t(`${key}.hint`), phb: t(`${key}.phb`) }))
   });
 }
 

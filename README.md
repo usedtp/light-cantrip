@@ -17,25 +17,26 @@ Manifest URL: `https://github.com/usedtp/light-cantrip/releases/latest/download/
 
 ## Rules (2024 PHB p.379)
 - One Large or smaller object that isn't worn or carried by someone else. Bright 20 ft, dim 20 ft more.
-- Covering it blocks the light. Casting again ends the old Light. The caster can dismiss it at any time (PHB ch.7, Duration).
-- The Light stays on until the caster clicks **Dismiss**, casts Light again, or the object is collected. Scene lighting never ends it.
+- Lasts 1 hour of game time. Covering it blocks the light. Casting again ends the old Light. The caster can dismiss it at any time (PHB ch.7, Duration). Scene lighting never ends it.
 
 ## How it behaves
-- **Hand-off:** pick an ally's item when they are within reach (5 ft). They hand it over, it is lit, it goes back. GM setting.
 - **Stacks:** lighting one arrow splits off "Arrow (Lit)" (qty 1). When the Light ends it merges back into the stack.
 - **Firing:** the lit arrow is preselected in the attack dialog. Thrown weapons work the same way.
-  - **Hit:** the light sticks to the target and moves with it.
-  - **Miss:** the player's browser rolls 1d8 for direction (1 N, 2 NE, 3 E, 4 SE, 5 S, 6 SW, 7 W, 8 NW) and 1d4 for squares from the target. The light lands there.
+  - **Hit or miss:** the light ends up in the target's space.
   - **No target:** the light drops at the shooter's feet.
   - **Returning weapons:** keep their light.
-- **Collect:** when combat ends (or right away outside combat), a Collect button appears. Collecting ends the Light and returns the arrow to the stack.
+- **Collect:** when combat ends (or right away outside combat), a Collect button appears. The arrow comes back lit and the Light goes on.
 - **Containers:** inside an open container (name contains a word from the "Open containers" setting, default Quiver) it still shines. Inside any other container it is covered.
 
 ## House rules (GM settings)
 - **Allow house rules (homebrew)** (default off). While off, Light follows the 2024 PHB only and the rules below do nothing.
-- **House rule: goes dark when it changes hands** (default off). Dragging or trading the lit object to another character ends the Light. Firing and hand-off don't count.
+- **Goes dark when it changes hands** (default off). Dragging or trading the lit object to another character ends the Light. Firing and hand-off don't count.
+- **Hand-off from an ally** (default off). Pick an ally's item when they are within reach (5 ft). They hand it over, it is lit, it goes back.
+- **Light lasts until dismissed** (default off). No 1-hour limit.
+- **A lit shot that hits sticks to the target** (default off). The light moves with the target.
+- **A lit shot that misses scatters** (default off). The player's browser rolls 1d8 for direction (1 N, 2 NE, 3 E, 4 SE, 5 S, 6 SW, 7 W, 8 NW) and 1d4 for squares from the target. The light lands there.
 
-With the optional [Table Rules](https://github.com/usedtp/table-rules) module on, these two settings are edited in its window and leave this module's settings page. With it off, they show here. Values are stored by this module either way.
+With the optional [Table Rules](https://github.com/usedtp/table-rules) module on, these settings are edited in its window and leave this module's settings page. With it off, they show here. Values are stored by this module either way.
 
 ## Reporting a problem
 - **Error / Unexpected buttons** at the bottom of every Light Cantrip chat card: cast, hit, miss, no target, ended, collect. Every card is whispered to the GM and the players who own the caster or the object.
@@ -46,7 +47,7 @@ With the optional [Table Rules](https://github.com/usedtp/table-rules) module on
 
 ## Logs and self-test
 - Errors, warnings and actions go to `Data/usedtp-logs/light-cantrip/` through usedtp Logger.
-- On the first load of each new version, usedtp Logger runs a self-test in a hidden scene: a test archer lights a bolt, it is covered in a backpack and shown in a quiver, follows the archer, is fired for a hit (light follows the target), collected, fired for a miss (lands 1 square north on fixed dice), and dismissed. The GM gets a whispered result.
+- On the first load of each new version, usedtp Logger runs a self-test in a hidden scene: a test archer lights a bolt, it is covered in a backpack and shown in a quiver, follows the archer, is fired for a hit and a miss (where the light lands follows the house rules that are on), collected still lit, and dismissed. The GM gets a whispered result.
 
 ## API
 `game.modules.get("light-cantrip").api`: `menu(actor)`, `cast(actor)`, `pick(actor)`, `records()`, `cover(key)`, `dismiss(key)`, `collect(key)`, `end(key)` (GM), `report(category)`.
