@@ -55,3 +55,46 @@ test("diffLights: moves and recolors a light, and a bad color stays the default"
   assert.deepEqual(creates, []);
   assert.deepEqual(updates, [{ _id: "L1", x: 250, y: 150, elevation: 0, "config.color": "#ffe7b3", "config.bright": 20, "config.dim": 40 }]);
 });
+
+const { slimSnapshot, itemFromSnapshot } = await import("../scripts/records.mjs");
+const { sceneNeedsLights } = await import("../scripts/lights.mjs");
+
+test("slimSnapshot keeps what remaking the object needs (LC-16)", async () => {
+  const item = {
+    _id: "i1", name: "Bolts", type: "consumable", img: "b.webp", sort: 5, folder: "f", ownership: { default: 0 },
+    system: { quantity: 3, description: { value: "<p>long</p>" } }, effects: [{ name: "glow" }],
+    flags: { "light-cantrip": { lit: "k" }, other: { x: 1 } }, _stats: { compendiumSource: "Compendium.dnd5e.equipment24.Item.bolts" }
+  };
+  const snap = slimSnapshot(item);
+  assert.deepEqual(Object.keys(snap).sort(), ["effects", "flags", "img", "name", "source", "system", "type"]);
+  assert.equal(snap.system.description, undefined, "description left to the compendium");
+  assert.deepEqual(snap.flags, { other: { x: 1 } });
+  assert.equal(item.flags["light-cantrip"].lit, "k", "the item itself is untouched");
+
+  globalThis.fromUuid = async uuid => (uuid === snap.source ? { toObject: () => ({ system: { description: { value: "<p>long</p>" } } }) } : null);
+  try {
+    const back = await itemFromSnapshot(snap);
+    assert.deepEqual(back.system.description, { value: "<p>long</p>" });
+    assert.equal(back._stats.compendiumSource, snap.source);
+    assert.equal(back.source, undefined);
+  } finally {
+    delete globalThis.fromUuid;
+  }
+
+  const homebrew = slimSnapshot({ name: "Lamp", type: "loot", system: { description: { value: "mine" } } });
+  assert.equal(homebrew.system.description.value, "mine", "no compendium: the description stays");
+  const old = { name: "Old", type: "loot", system: {}, _stats: { x: 1 } };
+  assert.deepEqual(await itemFromSnapshot(old), old, "a pre-1.7.2 snapshot is used as it is");
+});
+
+test("sceneNeedsLights: only scenes with our lights or a Light's token (LC-16)", () => {
+  const coll = arr => ({ some: f => arr.some(f) });
+  const scene = (id, tokens, lights = []) => ({ id, tokens: coll(tokens), lights: coll(lights) });
+  const carried = { state: "carried", ownerUuid: "Actor.a" };
+  const ground = { state: "ground", sceneId: "s2" };
+  assert.equal(sceneNeedsLights(scene("s1", [{ actor: { uuid: "Actor.b" } }]), [carried]), false, "token moves here are idle");
+  assert.equal(sceneNeedsLights(scene("s1", [{ actor: { uuid: "Actor.a" } }]), [carried]), true);
+  assert.equal(sceneNeedsLights(scene("s2", []), [ground]), true);
+  assert.equal(sceneNeedsLights(scene("s3", [], [{ getFlag: () => "old" }]), []), true, "a leftover light is cleaned up");
+  assert.equal(sceneNeedsLights(scene("s3", [{ actor: { uuid: "Actor.a" } }]), []), false, "no Lights, nothing to do");
+});
