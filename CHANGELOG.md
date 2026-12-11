@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0
+- Security: player requests now go to the GM through usedtp Logger's GM helper (Foundry queries), which names the real sender. Before, the GM trusted a user id written in the message, so a player could act as the GM (end any Light, light other actors' items).
+- The GM checks every request's fields before running it. A shot's light lands only on the shooter's scene and sticks only to a token there; coordinates must be numbers.
+- Hand-off only from an ally (same token disposition), checked by the GM as well as the picker.
+- Light color is kept only as #rrggbb; anything else uses the default color.
+- Removed the unused notify message, which let any client show text in another user's browser. The module no longer uses its own socket.
+- Needs usedtp Logger 1.8.0 or newer.
+
 ## 1.4.2
 - Self-test only: finds items and walls by name or position, not by the order they were made in. No change to the module.
 

@@ -2,7 +2,7 @@
 
 Foundry VTT v14 (build 370) and dnd5e 6.0.6. Runs the 2024 PHB Light cantrip.
 
-Requires **usedtp Logger** 1.1.2 or newer (installed automatically as a dependency).
+Requires **usedtp Logger** 1.8.0 or newer (installed automatically as a dependency).
 
 ## Install
 Manifest URL: `https://github.com/usedtp/light-cantrip/releases/latest/download/module.json`

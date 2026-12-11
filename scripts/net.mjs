@@ -3,80 +3,50 @@ import { log } from "./diag.mjs";
 
 /*
  * Players cannot edit other players' actors or create scene lights, so every change runs in the active GM's
- * browser. A request from a player goes by socket; the GM runs it and sends back the result.
+ * browser. A request goes through usedtp Logger's GM helper (UsedtpLogger.gm, built on Foundry queries): Foundry
+ * names the sender, the helper runs validate first and answers { ok, value } or { ok: false, reason }.
+ * Never trust a user id inside a payload: on v14 a socket message does not say who sent it.
  */
 
-export const CHANNEL = `module.${MODULE_ID}`;
 const TIMEOUT_MS = 15000;
-const handlers = {};
-const waiting = new Map();
+const helper = () => globalThis.UsedtpLogger?.gm ?? game.modules?.get("usedtp-logger")?.api?.gm ?? null;
 
 export const isActiveGM = () => !!game.user?.isGM && game.users?.activeGM?.id === game.user.id;
 
-export function registerHandler(action, fn) {
-  handlers[action] = fn;
-}
-
-async function run(action, payload, user) {
-  const fn = handlers[action];
-  if (!fn) throw new Error(`unknown action ${action}`);
-  return fn(payload, user);
-}
-
-/** Run an action in the active GM's browser. Resolves with the handler's result; rejects with its error. */
-export async function request(action, payload) {
-  if (isActiveGM()) return run(action, payload, game.user);
-  if (!game.users?.activeGM) {
-    ui.notifications.warn(game.i18n.localize("LIGHTCANTRIP.noGM"));
-    log().warn(`no GM online for ${action}`, payload);
-    return null;
-  }
-  const id = foundry.utils.randomID();
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      waiting.delete(id);
-      log().warn(`GM did not answer ${action}`, payload);
-      ui.notifications.warn(game.i18n.localize("LIGHTCANTRIP.gmTimeout"));
-      resolve(null);
-    }, TIMEOUT_MS);
-    waiting.set(id, { resolve, reject, timer });
-    game.socket.emit(CHANNEL, { type: "request", id, action, payload, userId: game.user.id });
-  });
-}
-
-/** Show a notice in one user's browser. */
-export function notifyUser(userId, level, text) {
-  if (userId === game.user.id) return ui.notifications[level]?.(text);
-  game.socket.emit(CHANNEL, { type: "notify", to: userId, level, text });
-}
-
-export function registerSocket() {
-  game.socket.on(CHANNEL, async data => {
-    if (data?.type === "request") {
-      if (!isActiveGM()) return;
-      const user = game.users.get(data.userId);
-      let reply;
-      try {
-        const result = await run(data.action, data.payload, user);
-        reply = { type: "result", id: data.id, to: data.userId, ok: true, result: result ?? null };
-      } catch (err) {
-        log().error(`${data.action} failed for ${user?.name}`, err, data.payload);
-        reply = { type: "result", id: data.id, to: data.userId, ok: false, error: String(err?.message ?? err) };
-      }
-      game.socket.emit(CHANNEL, reply);
-    } else if (data?.type === "result") {
-      if (data.to !== game.user.id) return;
-      const w = waiting.get(data.id);
-      if (!w) return;
-      clearTimeout(w.timer);
-      waiting.delete(data.id);
-      if (data.ok) w.resolve(data.result);
-      else {
-        ui.notifications.error(data.error);
-        w.resolve(null);
-      }
-    } else if (data?.type === "notify") {
-      if (data.to === game.user.id) ui.notifications[data.level]?.(data.text);
+/**
+ * Register an action the active GM runs. Call at init, on every client.
+ * @param {string} action
+ * @param {(payload, user) => boolean} validate  shape check; must return exactly true
+ * @param {(payload, user) => any} fn  throws an Error whose message is shown to the sender
+ */
+export function registerHandler(action, validate, fn) {
+  const gm = helper();
+  if (!gm) return log().warn(`usedtp Logger GM helper missing; ${action} works only for the GM`);
+  gm.register(MODULE_ID, action, {
+    validate,
+    handler: async (payload, user) => {
+      try { return { value: (await fn(payload, user)) ?? null }; } catch (err) { return { error: String(err?.message ?? err) }; }
     }
   });
+}
+
+const REASON_KEY = { "no-gm": "noGM", timeout: "gmTimeout", unreachable: "gmTimeout" };
+
+/** Run an action in the active GM's browser. Resolves with the handler's result, or null after telling the user why not. */
+export async function request(action, payload) {
+  const gm = helper();
+  if (!gm) {
+    ui.notifications.warn(game.i18n.localize("LIGHTCANTRIP.noGM"));
+    return null;
+  }
+  const r = await gm.request(MODULE_ID, action, payload, { timeout: TIMEOUT_MS });
+  if (r.ok && r.value?.error === undefined) return r.value?.value ?? null;
+  if (r.ok) {
+    ui.notifications.error(r.value.error);
+    return null;
+  }
+  log().warn(`GM request ${action} refused: ${r.reason}`, payload);
+  const key = REASON_KEY[r.reason];
+  ui.notifications.warn(key ? game.i18n.localize(`LIGHTCANTRIP.${key}`) : game.i18n.format("LIGHTCANTRIP.refused", { reason: r.reason }));
+  return null;
 }

@@ -1,5 +1,6 @@
 import { MODULE_ID } from "./settings.mjs";
 import { log } from "./diag.mjs";
+import { safeColor } from "./validate.mjs";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
 const L = (key, data) => (data ? game.i18n.format(`LIGHTCANTRIP.card.${key}`, data) : game.i18n.localize(`LIGHTCANTRIP.card.${key}`));
@@ -16,7 +17,7 @@ function reportButtons(key) {
 }
 
 function swatch(color) {
-  return `<span class="lc-swatch" style="background:${esc(color)}"></span>`;
+  return `<span class="lc-swatch" style="background:${safeColor(color)}"></span>`;
 }
 
 /** The GMs plus the players who own the caster or the object. Every card is whispered to them only. */

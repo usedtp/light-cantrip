@@ -1,6 +1,8 @@
 // Foundry globals for light-cantrip Node tests: the shared usedtp test kit (usedtp-logger/test-kit) plus the
 // documents this module touches: actors with items, scenes with tokens and lights, chat cards, combats, macros.
 import { installFoundry, OWNERSHIP } from "usedtp-logger/test-kit";
+// The real GM request helper from the pinned usedtp-logger (not in its package exports, so by path).
+const gmRequest = await import(new URL("../../node_modules/usedtp-logger/scripts/gm-request.mjs", import.meta.url));
 
 /** A Map with the Foundry Collection calls the module uses. */
 class Coll extends Map {
@@ -24,6 +26,8 @@ export function setup(o = {}) {
     modules: { "light-cantrip": { id: "light-cantrip", active: true, version: "test" }, ...o.modules }
   });
   Object.assign(env, { cards: [], actors: new Map(), macros: [] });
+  gmRequest._reset();
+  globalThis.UsedtpLogger = { gm: { register: gmRequest.registerGMRequest, request: gmRequest.requestGM } };
   const uuids = new Map();
   const { doc, store } = env;
 
@@ -103,7 +107,7 @@ export function setup(o = {}) {
 
   /** A token for an actor on a scene, at grid square (gx, gy). */
   env.token = (scene, actor, { gx = 0, gy = 0, disposition = 1, id } = {}) => {
-    const t = doc({ id, x: gx * scene.grid.size, y: gy * scene.grid.size, width: 1, height: 1, elevation: 0, disposition, name: actor.name });
+    const t = doc({ ...(id ? { id } : {}), x: gx * scene.grid.size, y: gy * scene.grid.size, width: 1, height: 1, elevation: 0, disposition, name: actor.name });
     Object.defineProperty(t, "actor", { value: actor, enumerable: false });
     Object.defineProperty(t, "parent", { value: scene, enumerable: false });
     t.document = t;

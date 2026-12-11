@@ -3,6 +3,7 @@
     "title": "Light Cantrip",
     "noGM": "Light Cantrip needs a GM logged in to change lights and items.",
     "gmTimeout": "Light Cantrip: the GM's browser did not answer. Try again.",
+    "refused": "Light Cantrip: the GM's browser refused the request ({reason}).",
     "settings": {
       "allowHandoff": {
         "name": "Allow hand-off",
@@ -108,7 +109,9 @@
       "noSpell": "That Light has already ended.",
       "handoffOff": "The GM has turned off hand-offs: pick one of your own items.",
       "handoffTokens": "Both tokens must be on the same scene for a hand-off.",
-      "handoffRange": "The ally must be within {range} {units} to hand it over."
+      "handoffRange": "The ally must be within {range} {units} to hand it over.",
+      "handoffAlly": "Only an ally can hand an object over.",
+      "badShot": "The shot's landing place is not on the shooter's scene."
     },
     "hub": {
       "darkOnHandChange": {
