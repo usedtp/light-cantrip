@@ -16,14 +16,15 @@ const other = env.scene({ id: "s2" });
 const mine = env.actor({ id: "mine", name: "Mine", owners: ["p1"], items: [{ id: "bolts", name: "Bolts", type: "consumable", system: { quantity: 5, type: { value: "ammo" } } }] });
 const ally = env.actor({ id: "ally", name: "Ally", owners: ["p2"], items: [{ id: "lamp", name: "Lamp", type: "loot", system: { quantity: 1 } }] });
 const foe = env.actor({ id: "foe", name: "Foe", type: "npc", items: [{ id: "club", name: "Club", type: "weapon", system: { quantity: 1 } }] });
-env.token(scene, mine, { gx: 1, gy: 1 });
-env.token(scene, ally, { gx: 2, gy: 1 });
-const foeTok = env.token(scene, foe, { gx: 1, gy: 2, disposition: -1 });
-const otherTok = env.token(other, foe, { gx: 5, gy: 5, disposition: -1 });
+env.token(scene, mine, { x: 100, y: 100 });
+env.token(scene, ally, { x: 200, y: 100 });
+const foeTok = env.token(scene, foe, { x: 100, y: 200, disposition: -1 });
+const otherTok = env.token(other, foe, { x: 500, y: 500, disposition: -1 });
 const records = () => game.settings.get("light-cantrip", "records");
 const errors = () => env.notes.filter(n => n.type === "error").map(n => n.message);
 
 beforeEach(async () => {
+  env.clearTimers();
   env.setUser("gm");
   for (const key of Object.keys(records())) await api.end(key);
   env.notes.length = 0;

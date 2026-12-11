@@ -4,14 +4,14 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 
 ## CI and tests
 - CI is the shared usedtp workflow, pinned by SHA in .github/workflows/check.yml (the `uses` SHA and `ci-ref`). Required status check name: "check / check". Tests import the shared mock from the devDependency `usedtp-logger` (same SHA); run `npm install` once before `npm test`. (2026-12-11)
-- tests/helpers/env.mjs adds what this module needs to the shared kit: actors with embedded items, scenes with tokens and lights, `fromUuidSync`, ChatMessage, combats, macros, iterable `game.users`. Set it up once per test file, before importing scripts: modules register hooks on the globals that exist at import time. (2026-12-11)
-- Item copies in the mock follow Foundry: `toObject()` has `_id`, and creating from data without `_id` makes a new document. A first mock that kept `id` made the split piece replace the stack. (2026-12-11, gm.test.mjs failed until fixed)
-- `game.settings.get` in the mock returns a copy, as Foundry does, so code that edits a fetched records object without saving is caught. (2026-12-11)
-- The kit's `env.doc({ id: undefined, ... })` keeps `id: undefined`: the spread of the data overrides the random id. Leave `id` out of the data when you have none. Three tokens shared the key `undefined` and overwrote each other. (2026-12-11, security.test.mjs failed until fixed)
+- tests/helpers/env.mjs is the shared kit v2 (`installWorld` from usedtp-logger/test-kit, pinned at bd31fd3) plus three KIT-GAP lines (settings copies, light `config.color.css`, `User#targets`) and fake timers for the whole file: `env.wait(ms)` ticks the clock and settles, `env.clearTimers()` drops pending timers between tests. Set it up once per test file, before importing scripts: modules register hooks on the globals that exist at import time. (2026-12-11)
+- Item copies follow Foundry in kit v2: `toObject()` has `_id`, and creating from data without `_id` makes a new document. A first mock that kept `id` made the split piece replace the stack. (2026-12-11, gm.test.mjs failed until fixed)
+- `game.settings.get` returns a copy, as Foundry does (KIT-GAP in the helper: the kit returns the stored value), so code that edits a fetched records object without saving is caught. (2026-12-11)
+- Kit v2 fires document hooks on create, update and delete: never fire `deleteItem` by hand after a delete, or the handler runs twice. A flag set to null stays null (`getFlag` gives null, not undefined), as in Foundry; the old mock deleted it. (2026-12-11, gm.test.mjs failed until changed)
 
 ## GM requests (1.5.0)
 - scripts/net.mjs registers each action with `UsedtpLogger.gm.register` at init, with a validator from scripts/validate.mjs. A handler throws an Error whose message the sender sees; net.mjs wraps it as `{ error }` so the helper does not log it as a crash and the player still gets the text. (2026-12-11)
-- Tests load the real helper from node_modules/usedtp-logger/scripts/gm-request.mjs by path (it is not in the package exports) and call `_reset()` in setup. (2026-12-11)
+- Kit v2 installs the real GM helper as `UsedtpLogger.gm` and resets it in `installWorld`; tests do not load gm-request.mjs themselves. (2026-12-11)
 - A validator refuses any key it does not list, so an old client that still sends `userId` is refused with "invalid". (2026-12-11)
 
 ## Rules (1.6.0)
@@ -35,7 +35,7 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 ## Logger adapter (1.7.1)
 - scripts/diag.mjs must be usedtp-logger templates/diag.mjs with only MODULE_ID and TITLE changed; check-module and tests/diag.test.mjs both compare it. Do not add helpers there. (2026-12-11)
 - Reports need no trace from the module: usedtp Logger 1.9.0 keeps each module's last 50 calls and adds the last 30 to a report (read usedtp-logger scripts/core.mjs `report()` at 69d9ec2). (2026-12-11)
-- Tests that stub the logger set `globalThis.UsedtpLogger.forModule`; the old `game.modules.get("usedtp-logger").api.register` stub is no longer read. tests/table-rules.test.mjs failed until changed. (2026-12-11)
+- Tests that stub the logger replace `globalThis.UsedtpLogger.forModule` and put the kit's back in `finally`; deleting it sends every later log in the file to the console. (2026-12-11)
 - The old fallback report answered "queued" when nothing was saved (review LC-15); the template answers "not-saved". (2026-12-11)
 
 ## Low findings (1.7.2)
@@ -48,4 +48,4 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - dnd5e deletes the last lit piece before the shot report reaches the GM. Any GM wait for a player's report must be longer than the player's request timeout (`TIMEOUT_MS` in net.mjs); `ITEM_GONE_GRACE_MS` in watch.mjs is that plus 5 seconds. A fixed 3 seconds ended Lights on slow connections. (2026-12-11, review LC-8; tests/rules.test.mjs fails with 3000)
 - A player's browser sends "fired" first and posts the shot card only when the GM answers true (`shoot()` in attack.mjs). A card posted before the GM placed the light can describe a light that never appears. (2026-12-11, review LC-8)
 - After a change to one Light, call `scheduleReconcileFor(key, rec)`, not `scheduleReconcileAll()`. It finds scenes by a light flagged with the key, the landing scene, and the owner's tokens; pass the old record when it is already deleted (endRecord). `scheduleReconcileAll()` is for ready only. (2026-12-11, review LC-9; tests/split.test.mjs)
-- The local mock does not fire document hooks: `deleteEmbeddedDocuments` only removes the item. Fire `deleteItem` yourself with `env.fire`. Use `t.mock.timers` for long waits, and `reset()` before `env.settle`, which needs a real timer. (2026-12-11, the grace test failed until it fired the hook)
+- The kit's `ChatMessage.create` is a static method: a test that wraps it calls the original with `create.call(ChatMessage, d)`, or `this` is undefined and the card is never posted. (2026-12-11, rules.test.mjs failed until fixed)

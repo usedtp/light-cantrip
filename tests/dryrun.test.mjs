@@ -49,7 +49,7 @@ test("dryRunSetup: the branch copy answers GM requests and hooks, then the insta
     const archer = env.actor({ id: "archer", name: "Archer", owners: ["p1"], items: [
       { id: "bolts", name: "Bolts", type: "consumable", system: { quantity: 10, type: { value: "ammo" } } }
     ] });
-    const tok = env.token(scene, archer, { gx: 1, gy: 1 });
+    const tok = env.token(scene, archer, { x: 100, y: 100 });
     const lights = () => scene.lights.filter(l => l.getFlag("light-cantrip", "key"));
 
     const run = await branch.dryRunSetup();
@@ -59,7 +59,7 @@ test("dryRunSetup: the branch copy answers GM requests and hooks, then the insta
 
     // Even the installed api's request is answered by the branch while the dry run runs.
     await installedApi.castOn({ caster: archer, itemId: "bolts" });
-    await env.settle();
+    await env.wait();
     assert.equal(globalThis.branchRuns.cast, 1);
     assert.ok(globalThis.branchRuns.reconcile >= 1, "branch places the light");
     assert.equal(lights().length, 1);
@@ -71,7 +71,7 @@ test("dryRunSetup: the branch copy answers GM requests and hooks, then the insta
     await tok.update({ x: 300 });
     await installedApi.dismiss(archer.uuid);
     await installedApi.castOn({ caster: archer, itemId: "bolts" });
-    await env.settle();
+    await env.wait();
     assert.deepEqual(globalThis.branchRuns, { cast: 0, reconcile: 0 }, "the branch stays quiet after its run");
     assert.equal(lights().length, 1, "installed copy placed the light");
     assert.equal(archer.items.get("bolts").system.quantity, 9);
