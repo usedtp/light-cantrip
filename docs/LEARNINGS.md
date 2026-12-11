@@ -20,3 +20,7 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - The live self-test must not change world settings, so it reads the house rules in force and checks the matching outcome. (2026-12-11)
 - In tests, fire a lit shot the way dnd5e does: take one from the lit item (delete the last piece) before `dnd5e.postRollAttack`. Without that, collect added a second bolt and the stack grew on merge. (2026-12-11)
 - Unverified: whether dnd5e 6 uses up a thrown (non-returning) weapon on attack. Collect and the old end-on-collect both add 1 back, which duplicates a thrown weapon if dnd5e does not consume it. Check in a live world before relying on thrown-weapon collect. (2026-12-11)
+
+## File layout (1.6.1)
+- GM code is split by job: records.mjs (store, `serial()`, lookups), auth.mjs (pure: `canControl`, `handoffProblem`), spell.mjs (player actions and `endRecord`), lights.mjs (`placement`, pure `diffLights`), watch.mjs (hooks), gm.mjs (wiring only, re-exports `expire`, `DURATION_S`, `endRecord`). Imports go one way: records/auth, then lights, then spell, then watch, then gm; keep it free of cycles. (2026-12-11, all 28 tests pass after the split)
+- Keep player-facing error text the same when moving checks: tests compare the exact message. A refactor that sent every hand-off error through `format` changed the ally refusal text and failed security.test.mjs. (2026-12-11)
