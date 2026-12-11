@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { setup } from "./helpers/env.mjs";
 
 const env = setup();
-game.time = { worldTime: 1000 };
+game.time.worldTime = 1000;
 (await import("../scripts/settings.mjs")).registerSettings();
 await import("../scripts/main.mjs");
 await env.fire("init");
@@ -17,9 +17,9 @@ const archer = env.actor({ id: "archer", name: "Archer", owners: ["p1"], items: 
 ] });
 const ally = env.actor({ id: "ally", name: "Ally", owners: ["p2"], items: [{ id: "lamp", name: "Lamp", type: "loot", system: { quantity: 1 } }] });
 const goblin = env.actor({ id: "gob", name: "Goblin", type: "npc", items: [] });
-env.token(scene, archer, { gx: 1, gy: 1 });
-env.token(scene, ally, { gx: 2, gy: 1 });
-const gobTok = env.token(scene, goblin, { gx: 6, gy: 1, disposition: -1 });
+env.token(scene, archer, { x: 100, y: 100 });
+env.token(scene, ally, { x: 200, y: 100 });
+const gobTok = env.token(scene, goblin, { x: 600, y: 100, disposition: -1 });
 gobTok.actor.system = { attributes: { ac: { value: 12 } } };
 const records = () => game.settings.get("light-cantrip", "records");
 const key = archer.uuid;
@@ -32,7 +32,8 @@ beforeEach(async () => {
   for (const k of HOUSE) rule(k, false);
   game.time.worldTime = 1000;
   env.notes.length = 0;
-  env.cards.length = 0;
+  game.messages.clear();
+  env.clearTimers();
 });
 
 /** Fire the archer's lit bolt at the goblin as the shooter's browser does. */
@@ -43,11 +44,10 @@ async function shoot({ total, crit = false, fumble = false }) {
   if (ammo.system.quantity > 1) await archer.updateEmbeddedDocuments("Item", [{ _id: ammo.id, "system.quantity": ammo.system.quantity - 1 }]);
   else await archer.deleteEmbeddedDocuments("Item", [ammo.id]);
   game.user.targets = new Set([{ document: gobTok }]);
-  globalThis.canvas = { scene };
   const crossbow = { name: "Crossbow", actor: archer, system: { properties: new Set(["amm"]) } };
   const roll = { total, isCritical: crit, isFumble: fumble, options: { ammunition: rec.itemId } };
   await env.fire("dnd5e.postRollAttack", [roll], { subject: { actor: archer, item: crossbow } });
-  await env.settle(20);
+  await env.wait();
   return records()[key];
 }
 
@@ -58,7 +58,7 @@ test("Light lasts 1 hour of game time (LC-5)", async () => {
   assert.deepEqual(await expire(1000 + DURATION_S), [key], "ends at the hour");
   assert.equal(records()[key], undefined);
   assert.equal(archer.items.get("bolts").system.quantity, 10, "bolt merged back");
-  assert.ok(env.cards.some(c => c.content.includes("LIGHTCANTRIP.card.reason.expired")), "end card says why");
+  assert.ok(env.cards().some(c => c.content.includes("LIGHTCANTRIP.card.reason.expired")), "end card says why");
 });
 
 test("the 'until dismissed' house rule keeps it on past the hour", async () => {
@@ -100,13 +100,12 @@ test("PHB: hit or miss, the light ends up in the target's space, no dice (LC-7)"
   rec = await shoot({ total: 2 });
   assert.equal(rec.state, "ground");
   assert.deepEqual([rec.x, rec.y], [space.x, space.y]);
-  assert.ok(!env.cards.some(c => c.rolls?.length), "no scatter dice rolled");
+  assert.ok(!env.cards().some(c => c.rolls?.length), "no scatter dice rolled");
 });
 
 test("house rules: a hit sticks, a miss scatters", async () => {
   rule("allowHomebrew", true); rule("hitSticks", true); rule("missScatter", true);
-  let face = 1;
-  globalThis.Roll = class { constructor(f) { this.formula = f; } async evaluate() { this.total = face; return this; } };
+  env.queueRolls(1, 1); // d8 1 = north, d4 1 = one square
   await api.castOn({ caster: archer, itemId: "bolts" });
   let rec = await shoot({ total: 20 });
   assert.equal(rec.state, "attached");
@@ -137,11 +136,12 @@ test("a shot logs one info entry, the rest at debug level (LC-17)", async () => 
   const seen = [];
   const spy = { ...Object.fromEntries(["debug", "info", "warn", "unclear"].map(l => [l, (...a) => seen.push([l, a[0]])])),
     error: (m, e) => seen.push(["error", m, e]), async guard(l, fn) { return fn(); }, trace: () => [] };
+  const forModule = globalThis.UsedtpLogger.forModule;
   globalThis.UsedtpLogger.forModule = () => spy;
   try {
     await shoot({ total: 25 });
   } finally {
-    delete globalThis.UsedtpLogger.forModule;
+    globalThis.UsedtpLogger.forModule = forModule;
   }
   const infos = seen.filter(([l]) => l === "info").map(([, m]) => m);
   assert.ok(infos.length >= 1 && infos.filter(m => /lit projectile/.test(m)).length === 1, `one shot outcome, got ${JSON.stringify(infos)}`);
@@ -155,7 +155,7 @@ test("a shot reaches the GM before its card is posted (LC-8)", async () => {
   let stateAtCard = null;
   ChatMessage.create = async d => {
     if (d.flags?.["light-cantrip"]?.kind === "shot") stateAtCard = records()[key]?.state ?? "gone";
-    return create(d);
+    return create.call(ChatMessage, d);
   };
   try {
     await shoot({ total: 20 });
@@ -170,29 +170,24 @@ test("a shot the GM never answers posts no card (LC-8)", async () => {
   const gm = globalThis.UsedtpLogger.gm;
   const request = gm.request;
   gm.request = async () => ({ ok: false, reason: "timeout" }); // slow connection: the player's wait ran out
-  const before = env.cards.length;
+  const before = env.cards().length;
   try {
     await shoot({ total: 20 });
   } finally {
     gm.request = request;
   }
-  assert.equal(env.cards.length, before, "no card says where a light landed when the GM did not place it");
+  assert.equal(env.cards().length, before, "no card says where a light landed when the GM did not place it");
 });
 
-test("the GM waits longer than the player's request before it ends a Light whose item is gone (LC-8)", async t => {
+test("the GM waits longer than the player's request before it ends a Light whose item is gone (LC-8)", async () => {
   const { ITEM_GONE_GRACE_MS } = await import("../scripts/watch.mjs");
   const { TIMEOUT_MS } = await import("../scripts/net.mjs");
   assert.ok(ITEM_GONE_GRACE_MS > TIMEOUT_MS, "a shot the player still waits on can always arrive");
   await api.castOn({ caster: archer, itemId: "bolts" });
   const lit = archer.items.get(records()[key].itemId);
-  t.mock.timers.enable({ apis: ["setTimeout"] });
   await archer.deleteEmbeddedDocuments("Item", [lit.id]); // last piece used up, the shot report not here yet
-  await env.fire("deleteItem", lit, {}); // the mock does not fire document hooks
-  t.mock.timers.tick(3500);
-  await Promise.resolve();
+  await env.wait(3500);
   assert.equal(records()[key]?.state, "carried", "still lit after the old 3 seconds");
-  t.mock.timers.tick(ITEM_GONE_GRACE_MS);
-  t.mock.timers.reset();
-  await env.settle(20);
+  await env.wait(ITEM_GONE_GRACE_MS);
   assert.equal(records()[key], undefined, "no shot came: the Light ends");
 });

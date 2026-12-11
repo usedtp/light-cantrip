@@ -17,7 +17,7 @@ const archer = env.actor({ id: "archer", name: "Archer", owners: ["p1"], items: 
   { id: "bolts", name: "Bolts", type: "consumable", system: { quantity: 20, type: { value: "ammo" } } },
   { id: "torch", name: "Torch", type: "loot", system: { quantity: 1 } }
 ] });
-const archerTok = env.token(scene, archer, { gx: 2, gy: 2 });
+const archerTok = env.token(scene, archer, { x: 200, y: 200 });
 const records = () => game.settings.get("light-cantrip", "records");
 const ours = () => scene.lights.filter(l => l.getFlag("light-cantrip", "key"));
 
@@ -36,25 +36,25 @@ test("cast on a stack splits one piece off and lights it", async () => {
   const lit = archer.items.get(rec.itemId);
   assert.equal(lit.system.quantity, 1);
   assert.equal(lit.name, "Bolts (Lit)");
-  await env.settle();
+  await env.wait();
   assert.equal(ours().length, 1, "one light on the scene");
   const c = { x: archerTok.x + 50, y: archerTok.y + 50 };
   assert.deepEqual([ours()[0].x, ours()[0].y], [c.x, c.y], "light at the archer");
-  assert.ok(env.cards.some(c => c.flags["light-cantrip"].kind === "cast"), "cast card posted");
+  assert.ok(env.cards().some(c => c.flags["light-cantrip"].kind === "cast"), "cast card posted");
 });
 
 test("cover hides the light, uncover brings it back", async () => {
   await api.cover(archer.uuid);
-  await env.settle();
+  await env.wait();
   assert.equal(ours().length, 0);
   await api.cover(archer.uuid);
-  await env.settle();
+  await env.wait();
   assert.equal(ours().length, 1);
 });
 
 test("dismiss merges the piece back and removes the light", async () => {
   await api.dismiss(archer.uuid);
-  await env.settle();
+  await env.wait();
   assert.equal(records()[archer.uuid], undefined);
   assert.equal(archer.items.get("bolts").system.quantity, 20);
   assert.ok(!archer.items.find(i => i.name.endsWith("(Lit)")));
@@ -66,5 +66,6 @@ test("a single item is renamed, then gets its name back", async () => {
   assert.equal(archer.items.get("torch").name, "Torch (Lit)");
   await api.dismiss(archer.uuid);
   assert.equal(archer.items.get("torch").name, "Torch");
-  assert.equal(archer.items.get("torch").getFlag("light-cantrip", "lit"), undefined);
+  // Foundry keeps a flag set to null as null; the old mock deleted it.
+  assert.equal(archer.items.get("torch").getFlag("light-cantrip", "lit"), null, "no Light key left on the item");
 });
