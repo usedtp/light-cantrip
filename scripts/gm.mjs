@@ -13,12 +13,14 @@ import { postCastCard, postEndNote, postCollectCard } from "./cards.mjs";
  * A record is one active Light spell, keyed by the caster's actor UUID (casting again ends the old one):
  *   { key, casterUuid, casterName, ownerUuid, ownerName, itemId, split, sourceId, originalName, snapshot,
  *     color, covered, state: "carried"|"attached"|"ground", sceneId, tokenId, x, y, elevation, combatId,
- *     startedAt, handoff }
+ *     startedWorld, handoff }
+ * startedWorld is game.time.worldTime at the cast: by the 2024 PHB, Light lasts 1 hour (DURATION_S).
  * Records live in the hidden world setting "records" so every browser can read them.
  * Scene lights made by this module carry flags["light-cantrip"].key = record key.
  */
 
 const OPT = { lightCantrip: true };
+export const DURATION_S = 3600;
 let chain = Promise.resolve();
 
 /** Run GM work one job at a time so records are never written over each other. */
@@ -65,7 +67,7 @@ async function cast({ casterUuid, ownerUuid, itemId, color }, user) {
 
   const handoff = owner.uuid !== caster.uuid;
   if (handoff) {
-    if (!cfg.allowHandoff) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.handoffOff"));
+    if (!houseRule("allowHandoff")) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.handoffOff"));
     const ct = firstTokenAnywhere(caster.uuid);
     const ot = ct ? tokensOf(ct.parent, owner.uuid)[0] : null;
     if (!ct || !ot) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.handoffTokens"));
@@ -110,7 +112,7 @@ async function cast({ casterUuid, ownerUuid, itemId, color }, user) {
     color: safeColor(color, cfg.defaultColor),
     covered: false,
     state: "carried",
-    startedAt: Date.now(),
+    startedWorld: game.time?.worldTime ?? 0,
     handoff
   };
 
@@ -141,7 +143,7 @@ async function cast({ casterUuid, ownerUuid, itemId, color }, user) {
 /**
  * Ends a Light. Puts the object back: a split-off piece merges into its stack, a whole item gets its name back.
  * Fired ammunition comes back to the stack (collected).
- * @param {string} reason  recast | relit | dismiss | collected | changedHands | itemGone | gm
+ * @param {string} reason  recast | relit | dismiss | expired | changedHands | itemGone | gm
  * @param {{restore?: boolean}} [opts]  restore false: the object is gone or moved, leave inventories alone.
  */
 export async function endRecord(key, reason, { restore = true } = {}) {
@@ -220,11 +222,50 @@ async function dismiss({ key }, user) {
   return endRecord(key, user?.isGM && !actorFrom(rec.casterUuid)?.testUserPermission(user, "OWNER") ? "gm" : "dismiss");
 }
 
+/**
+ * The owner picks a fired object back up. By the 2024 PHB the spell stays on the object: it comes back lit and
+ * carried, and the Light goes on until it expires, is dismissed or is cast again.
+ */
 async function collect({ key }, user) {
   const rec = requireRecord(key);
-  if (!canControl(user, actorFrom(rec.ownerUuid), actorFrom(rec.casterUuid))) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.notYours"));
+  const owner = actorFrom(rec.ownerUuid);
+  if (!canControl(user, owner, actorFrom(rec.casterUuid))) throw new Error(game.i18n.localize("LIGHTCANTRIP.err.notYours"));
   if (rec.state === "carried") return false;
-  return endRecord(key, "collected");
+  if (!owner) return endRecord(key, "itemGone", { restore: false });
+  const lit = owner.items.get(rec.itemId);
+  let itemId = rec.itemId;
+  if (lit) {
+    await owner.updateEmbeddedDocuments("Item", [{ _id: lit.id, "system.quantity": (lit.system.quantity ?? 0) + 1 }], OPT);
+  } else {
+    const data = foundry.utils.deepClone(rec.snapshot);
+    data.name = litName(rec.originalName);
+    foundry.utils.setProperty(data, "system.quantity", 1);
+    foundry.utils.setProperty(data, `flags.${MODULE_ID}.${FLAG}`, key);
+    const [made] = await owner.createEmbeddedDocuments("Item", [data], OPT);
+    itemId = made.id;
+  }
+  const records = getRecords();
+  Object.assign(records[key], { state: "carried", itemId, sceneId: null, tokenId: null, x: null, y: null, elevation: 0, combatId: null, covered: false });
+  await saveRecords(records);
+  log().info("collected, still lit", { by: user?.name, item: rec.originalName });
+  scheduleReconcileAll();
+  return true;
+}
+
+/** End every Light older than 1 hour of game time, unless the "until dismissed" house rule is on. */
+export async function expire(worldTime = game.time?.worldTime ?? 0) {
+  if (houseRule("untilDismissed")) return [];
+  const records = getRecords();
+  let migrated = false;
+  const ended = [];
+  for (const rec of Object.values(records)) {
+    // Records from before 1.6.0 have no start in game time: their hour starts now.
+    if (typeof rec.startedWorld !== "number") { rec.startedWorld = worldTime; migrated = true; continue; }
+    if (worldTime - rec.startedWorld >= DURATION_S) ended.push(rec.key);
+  }
+  if (migrated) await saveRecords(records);
+  for (const key of ended) await endRecord(key, "expired");
+  return ended;
 }
 
 /** A lit projectile was fired or thrown. payload: { key, state: "attached"|"ground", sceneId, tokenId?, x?, y?, elevation? } */
@@ -492,10 +533,12 @@ export function registerGM() {
   Hooks.on("updateItem", gm(onUpdateItem));
   Hooks.on("updateScene", gm(onUpdateScene));
   Hooks.on("deleteCombat", gm(c => serial("combat ended", () => onDeleteCombat(c)).catch(() => null)));
+  Hooks.on("updateWorldTime", gm(t => serial("expire", () => expire(t)).catch(() => null)));
 
   Hooks.once("ready", () => {
     if (!isActiveGM()) return;
     scheduleReconcileAll();
+    serial("expire", () => expire()).catch(() => null);
     ensureMacro().catch(err => log().error("macro create failed", err));
   });
 }

@@ -1,9 +1,10 @@
-import { MODULE_ID, cfg } from "./settings.mjs";
+import { MODULE_ID, cfg, houseRule } from "./settings.mjs";
 import { tokenCenter } from "./geometry.mjs";
 
 /*
  * Live self-test, run by usedtp Logger in the GM's browser once per module version.
- * A test archer lights one crossbow bolt, fires it at a test goblin (hit, then miss), and the light must follow.
+ * A test archer lights one crossbow bolt, fires it at a test goblin (hit, then miss), and the light must land where
+ * the rules in force say.
  */
 
 const records = () => cfg.records ?? {};
@@ -80,33 +81,40 @@ export async function suite(t) {
     await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(archerTok, size)); }, { message: "light moved with archer" });
   });
 
-  await t.step("a hit with the lit bolt moves the light to the target", async () => {
+  // Where a shot's light lands depends on the house rules this world has on; the test checks whichever applies.
+  const sticks = houseRule("hitSticks");
+  const scatters = houseRule("missScatter");
+  const targetSpace = () => tokenCenter(goblinTok, size);
+
+  await t.step(sticks ? "a hit sticks the light to the target (house rule)" : "a hit leaves the light in the target's space", async () => {
     await fire(20); // natural 20
-    const rec = await t.waitFor(() => records()[key]?.state === "attached" && records()[key], { timeout: 10000, message: "record attached" });
-    t.equal(rec.tokenId, goblinTok.id, "attached to the goblin");
-    await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(goblinTok, size)); }, { message: "light at the goblin" });
+    const want = sticks ? "attached" : "ground";
+    const rec = await t.waitFor(() => records()[key]?.state === want && records()[key], { timeout: 10000, message: `record ${want}` });
+    if (sticks) t.equal(rec.tokenId, goblinTok.id, "attached to the goblin");
+    await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, targetSpace()); }, { message: "light at the goblin" });
   });
 
-  await t.step("the light moves with the target", async () => {
-    await goblinTok.update({ y: 300 });
-    await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(goblinTok, size)); }, { message: "light followed goblin" });
-  });
+  if (sticks) {
+    await t.step("the light moves with the target", async () => {
+      await goblinTok.update({ y: 300 });
+      await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(goblinTok, size)); }, { message: "light followed goblin" });
+    });
+  }
 
-  await t.step("collect ends the Light and returns the bolt", async () => {
+  await t.step("collect brings the bolt back still lit", async () => {
     await api.collect(key);
-    await t.waitFor(() => !records()[key], { message: "record removed" });
-    await t.waitFor(() => !lightsFor(scene, key).length, { message: "light removed" });
-    t.equal(archer.items.get(bolts.id).system.quantity, startQty - 1 + 1, "stack after collect (one bolt fired, one collected)");
-    t.ok(!archer.items.find(i => i.name.endsWith("(Lit)")), "no lit piece left");
+    const rec = await t.waitFor(() => records()[key]?.state === "carried" && records()[key], { message: "carried again" });
+    t.equal(archer.items.get(rec.itemId)?.system.quantity, 1, "lit bolt back with the archer");
+    t.equal(archer.items.get(bolts.id).system.quantity, startQty - 1, "stack unchanged");
+    await t.waitFor(() => { const l = lightsFor(scene, key)[0]; return l && near(l, tokenCenter(archerTok, size)); }, { message: "light back at the archer" });
   });
 
-  await t.step("a miss lands 1d4 squares away in the 1d8 direction", async () => {
-    await api.castOn({ caster: archer, itemId: bolts.id });
-    await t.waitFor(() => records()[key]?.state === "carried", { message: "second Light" });
+  await t.step(scatters ? "a miss lands 1d4 squares away in the 1d8 direction (house rule)" : "a miss leaves the light in the target's space", async () => {
     await fire(1); // natural 1; the same value makes the d8 and d4 roll 1: North, 1 square
     const rec = await t.waitFor(() => records()[key]?.state === "ground" && records()[key], { timeout: 10000, message: "record on ground" });
-    const c = tokenCenter(goblinTok, size);
-    t.ok(near(rec, { x: c.x, y: c.y - size }), `landed 1 square north of the goblin (got ${rec.x},${rec.y})`);
+    const c = targetSpace();
+    const want = scatters ? { x: c.x, y: c.y - size } : c;
+    t.ok(near(rec, want), `landed at ${want.x},${want.y} (got ${rec.x},${rec.y})`);
     await t.waitFor(() => lightsFor(scene, key).length === 1, { message: "light on the ground" });
   });
 

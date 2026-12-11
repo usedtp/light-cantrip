@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0
+- 2024 PHB by default. With Allow house rules off, Light now follows the PHB only:
+  - Light lasts 1 hour of game time, then ends ("1 hour has passed"). A Light already on when you update gets its hour from then.
+  - A lit shot ends up in the target's space, hit or miss. No scatter dice.
+  - Collecting a fired object brings it back still lit; the Light goes on until it expires, is dismissed or is cast again.
+  - Hand-off from an ally is now a house rule, off by default.
+- New house rules (each off by default, each needs Allow house rules): hand-off from an ally, Light lasts until dismissed, a hit sticks to the target, a miss scatters 1d8 direction and 1d4 squares. With Table Rules on they are edited in its window.
+- To keep the old behaviour: turn on Allow house rules, then hand-off, until dismissed, hit sticks and miss scatters. A world that had hand-off on keeps the stored value, but it now counts only while Allow house rules is on.
+- The self-test checks where a shot lands under the house rules that are on.
+
 ## 1.5.0
 - Security: player requests now go to the GM through usedtp Logger's GM helper (Foundry queries), which names the real sender. Before, the GM trusted a user id written in the message, so a player could act as the GM (end any Light, light other actors' items).
 - The GM checks every request's fields before running it. A shot's light lands only on the shooter's scene and sticks only to a token there; coordinates must be numbers.

@@ -13,3 +13,10 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - scripts/net.mjs registers each action with `UsedtpLogger.gm.register` at init, with a validator from scripts/validate.mjs. A handler throws an Error whose message the sender sees; net.mjs wraps it as `{ error }` so the helper does not log it as a crash and the player still gets the text. (2026-12-11)
 - Tests load the real helper from node_modules/usedtp-logger/scripts/gm-request.mjs by path (it is not in the package exports) and call `_reset()` in setup. (2026-12-11)
 - A validator refuses any key it does not list, so an old client that still sends `userId` is refused with "invalid". (2026-12-11)
+
+## Rules (1.6.0)
+- Every departure from the 2024 PHB is a house rule in `HOUSE_RULES` (scripts/settings.mjs), off by default, counted only through `houseRule(key)`, and listed with Table Rules. Adding one: add the key there and its `settings.<key>` and `hub.<key>` text (label, hint, phb starting "PHB: ") in lang/en.json; tests/table-rules.test.mjs checks the rest. (2026-12-11)
+- Duration uses `game.time.worldTime` (`startedWorld` on the record), checked on `updateWorldTime` and at ready by the active GM. Records made before 1.6.0 carry only `startedAt` (real time); `expire()` gives them an hour from the first check. (2026-12-11)
+- The live self-test must not change world settings, so it reads the house rules in force and checks the matching outcome. (2026-12-11)
+- In tests, fire a lit shot the way dnd5e does: take one from the lit item (delete the last piece) before `dnd5e.postRollAttack`. Without that, collect added a second bolt and the stack grew on merge. (2026-12-11)
+- Unverified: whether dnd5e 6 uses up a thrown (non-returning) weapon on attack. Collect and the old end-on-collect both add 1 back, which duplicates a thrown weapon if dnd5e does not consume it. Check in a live world before relying on thrown-weapon collect. (2026-12-11)

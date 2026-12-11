@@ -1,4 +1,4 @@
-import { MODULE_ID } from "./settings.mjs";
+import { MODULE_ID, houseRule } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { safeColor } from "./validate.mjs";
 
@@ -44,12 +44,12 @@ export async function postCastCard(rec) {
     <h3>${swatch(rec.color)} ${esc(L("castTitle"))}</h3>
     <p>${esc(L("cast", { caster: rec.casterName, item: rec.originalName, owner: rec.ownerName }))}</p>
     ${handoff}
-    <p class="lc-note">${esc(L("rule"))}</p>
+    <p class="lc-note">${esc(L(houseRule("untilDismissed") ? "ruleUntilDismissed" : "rule"))}</p>
     <div class="lc-buttons">${btn("cover", rec.key, L("coverToggle"), "fa-mitten")}${btn("dismiss", rec.key, L("dismiss"), "fa-xmark")}</div>`;
   return create(content, rec, "cast");
 }
 
-const REASONS = ["recast", "relit", "dismiss", "collected", "changedHands", "itemGone", "gm"];
+const REASONS = ["recast", "relit", "dismiss", "expired", "collected", "changedHands", "itemGone", "gm"];
 
 export async function postEndNote(rec, reason) {
   const why = REASONS.includes(reason) ? L(`reason.${reason}`) : reason;

@@ -1,4 +1,4 @@
-import { cfg } from "./settings.mjs";
+import { cfg, houseRule } from "./settings.mjs";
 import { log } from "./diag.mjs";
 import { request } from "./net.mjs";
 import { postShotCard } from "./cards.mjs";
@@ -8,8 +8,9 @@ import { landingPoint, attackHits, tokenCenter, tokenElevation } from "./geometr
  * Lit ammunition and thrown weapons. Runs in the attacker's browser.
  *  - dnd5e.preRollAttack: if the weapon uses ammunition and the attacker carries a lit piece that fits, it is
  *    loaded (preselected in the attack dialog). The player can still pick other ammunition there.
- *  - dnd5e.postRollAttack (after ammunition is used up): if the lit piece was fired or thrown, work out hit or
- *    miss and tell the GM where the light goes.
+ *  - dnd5e.postRollAttack (after ammunition is used up): if the lit piece was fired or thrown, tell the GM where
+ *    the light goes. 2024 PHB: the lit object ends up in the target's space, hit or miss. House rules: a hit
+ *    sticks the light to the target (hitSticks), a miss scatters 1d8 direction and 1d4 squares (missScatter).
  */
 
 const records = () => Object.values(cfg.records ?? {});
@@ -92,11 +93,17 @@ async function onPostRollAttack(rolls, { subject } = {}) {
   const hit = attackHits({ total: roll.total, isCritical: roll.isCritical, isFumble: roll.isFumble, ac });
   if (hit === null) log().unclear(`no-ac-${targetToken.id}`, "could not read target AC; treated as a miss", { target: targetToken.name });
 
-  if (hit) {
-    log().info("lit projectile hit", { item: rec.originalName, target: targetToken.name, total: roll.total, ac });
-    await postShotCard(rec, game.i18n.format("LIGHTCANTRIP.attack.hit", { item: rec.originalName, target: targetToken.name }),
-      { speaker: ChatMessage.getSpeaker({ actor: subject.actor }) });
+  const speaker = ChatMessage.getSpeaker({ actor: subject.actor });
+  if (hit && houseRule("hitSticks")) {
+    log().info("lit projectile hit, light sticks", { item: rec.originalName, target: targetToken.name, total: roll.total, ac });
+    await postShotCard(rec, game.i18n.format("LIGHTCANTRIP.attack.hit", { item: rec.originalName, target: targetToken.name }), { speaker });
     return request("fired", { key: rec.key, state: "attached", sceneId: scene.id, tokenId: targetToken.id });
+  }
+  if (hit || !houseRule("missScatter")) {
+    const at = tokenCenter(targetToken, size);
+    log().info(`lit projectile ${hit ? "hit" : "missed"}, light in the target's space`, { item: rec.originalName, target: targetToken.name, total: roll.total, ac });
+    await postShotCard(rec, game.i18n.format(`LIGHTCANTRIP.attack.${hit ? "hitDrop" : "missDrop"}`, { item: rec.originalName, target: targetToken.name }), { speaker });
+    return request("fired", { key: rec.key, state: "ground", sceneId: scene.id, x: at.x, y: at.y, elevation: tokenElevation(targetToken) });
   }
 
   // Miss: d8 picks the direction, d4 the distance in squares from the target.
@@ -108,7 +115,7 @@ async function onPostRollAttack(rolls, { subject } = {}) {
   await postShotCard(rec, game.i18n.format("LIGHTCANTRIP.attack.miss", {
     item: rec.originalName, squares: distRoll.total, feet: distRoll.total * scene.grid.distance,
     units: scene.grid.units ?? "ft", dir: land.dir, target: targetToken.name
-  }), { rolls: [dirRoll, distRoll], speaker: ChatMessage.getSpeaker({ actor: subject.actor }) });
+  }), { rolls: [dirRoll, distRoll], speaker });
   log().info("lit projectile missed", { item: rec.originalName, target: targetToken.name, d8: dirRoll.total, d4: distRoll.total });
   return request("fired", { key: rec.key, state: "ground", sceneId: scene.id, x: land.x, y: land.y, elevation: tokenElevation(targetToken) });
 }
