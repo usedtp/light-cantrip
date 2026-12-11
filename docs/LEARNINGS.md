@@ -31,3 +31,9 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - Only copies from 1.7.0 on check `acting()`. A dry run on a world that runs 1.6.x has both copies act. (2026-12-11)
 - In Node, a second copy of the module is made by copying scripts/ to a temp folder and importing from there; a query string on one file (`copy.mjs?b`) makes a second instance of that file only. (2026-12-11)
 - check-module fails a module whose logger minimum is 1.9.0 or more unless scripts/diag.mjs is the logger template exactly. So the minimum goes to 1.9.0 with the template adapter (item 12), not with the dry run (item 11). (2026-12-11, check-module run)
+
+## Logger adapter (1.7.1)
+- scripts/diag.mjs must be usedtp-logger templates/diag.mjs with only MODULE_ID and TITLE changed; check-module and tests/diag.test.mjs both compare it. Do not add helpers there. (2026-12-11)
+- Reports need no trace from the module: usedtp Logger 1.9.0 keeps each module's last 50 calls and adds the last 30 to a report (read usedtp-logger scripts/core.mjs `report()` at 69d9ec2). (2026-12-11)
+- Tests that stub the logger set `globalThis.UsedtpLogger.forModule`; the old `game.modules.get("usedtp-logger").api.register` stub is no longer read. tests/table-rules.test.mjs failed until changed. (2026-12-11)
+- The old fallback report answered "queued" when nothing was saved (review LC-15); the template answers "not-saved". (2026-12-11)

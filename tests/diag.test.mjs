@@ -1,35 +1,34 @@
+// scripts/diag.mjs is usedtp Logger's template adapter (LC-15): it asks forModule each time, and falls back to the console.
+import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
-// Mock just enough Foundry for diag.mjs.
-const calls = [];
-const fake = {
-  debug: (m, d) => calls.push(["debug", m, d]),
-  info: (m, d) => calls.push(["info", m, d]),
-  warn: (m, d) => calls.push(["warn", m, d]),
-  error: (m, e, d) => calls.push(["error", m, e, d]),
-  unclear: (k, m, d) => calls.push(["unclear", m, d]),
-  report: (c, o) => { calls.push(["report", c, o]); return Promise.resolve("logged"); },
-  async guard(label, fn) { try { return await fn(); } catch (err) { this.error(`${label} failed`, err); return undefined; } },
-  openReport: (c, ctx) => calls.push(["openReport", c, ctx])
-};
-let registered = null;
-globalThis.game = { modules: { get: id => (id === "usedtp-logger" ? { api: { register: (mid, opts) => { registered = [mid, opts]; return fake; } } } : null) } };
-globalThis.ui = { notifications: { warn() {}, error() {} } };
+const { log } = await import("../scripts/diag.mjs");
 
-const { log, recentTrace } = await import("../scripts/diag.mjs");
+test("uses usedtp Logger's forModule with this module's id and title", () => {
+  const calls = [];
+  const fake = { info: (m, d) => calls.push(["info", m, d]), trace: () => [{ msg: "ready" }] };
+  globalThis.UsedtpLogger = { forModule: (id, opts) => { calls.push(["forModule", id, opts]); return fake; } };
+  try {
+    log().info("ready", { gm: true });
+    assert.deepEqual(calls, [["forModule", "light-cantrip", { title: "Light Cantrip" }], ["info", "ready", { gm: true }]]);
+    assert.deepEqual(log().trace(), [{ msg: "ready" }], "trace comes from the logger");
+  } finally {
+    delete globalThis.UsedtpLogger;
+  }
+});
 
-log().info("ready");
-assert.deepEqual(registered, ["light-cantrip", { title: "Light Cantrip" }], "registers with usedtp Logger");
+test("without usedtp Logger: console only, and a report says it was not saved", async () => {
+  delete globalThis.UsedtpLogger;
+  const out = await log().guard("fire", async () => { throw new Error("bad"); }, { fallback: "none" });
+  assert.equal(out, "none");
+  assert.equal(await log().report("error", {}), "not-saved");
+  assert.deepEqual(log().trace(), []);
+});
 
-const err = new Error("boom");
-log().error("cast failed", err, { item: "Bolts" });
-assert.deepEqual(calls.at(-1), ["error", "cast failed", err, { item: "Bolts" }], "errors reach the logger");
-
-const out = await log().guard("fire", async () => { throw new Error("bad"); });
-assert.equal(out, undefined, "guard returns undefined on throw");
-assert.equal(calls.at(-1)[0], "error", "guard failure reaches the logger");
-
-const trace = recentTrace();
-assert.equal(trace[0].msg, "ready");
-assert.ok(trace.some(e => e.level === "error" && e.msg === "fire failed"), "guard failure is in the trace");
-console.log("diag: 6 checks passed");
+test("the file is the template with only MODULE_ID and TITLE changed", () => {
+  const mine = readFileSync(new URL("../scripts/diag.mjs", import.meta.url), "utf8");
+  const template = readFileSync(new URL("../node_modules/usedtp-logger/templates/diag.mjs", import.meta.url), "utf8")
+    .replace('"<module-id>"', '"light-cantrip"').replace('"<Module Title>"', '"Light Cantrip"');
+  assert.equal(mine, template);
+});
