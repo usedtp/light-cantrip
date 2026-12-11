@@ -8,10 +8,12 @@ let hubActive = false, boom = false, got = null;
 const defs = new Map(), errors = [];
 const logger = { error: (m, e) => errors.push([m, e]), info() {}, warn() {}, debug() {}, async guard(l, fn) { try { return await fn(); } catch (err) { this.error(`${l} failed`, err); return undefined; } } };
 globalThis.game = {
-  modules: { get: id => id === "table-rules" ? { active: hubActive, api: { register: (m, d) => { if (boom) throw new Error("hub broke"); got = [m, d]; } } } : id === "usedtp-logger" ? { api: { register: () => logger } } : null },
+  modules: { get: id => id === "table-rules" ? { active: hubActive, api: { register: (m, d) => { if (boom) throw new Error("hub broke"); got = [m, d]; } } } : null },
   settings: { register: (m, k, d) => defs.set(k, d), get: () => false },
   i18n: { localize: text }
 };
+
+globalThis.UsedtpLogger = { forModule: () => logger };
 
 const { registerSettings, registerWithHub } = await import("../scripts/settings.mjs");
 const { log } = await import("../scripts/diag.mjs");

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.1
+- Logging uses usedtp Logger's standard adapter (scripts/diag.mjs is the logger's template). The module's own trace list is gone: usedtp Logger keeps each module's recent entries and adds them to every report.
+- Without usedtp Logger, a report now says it was not saved instead of "queued".
+- Needs usedtp Logger 1.9.0 or newer.
+
 ## 1.7.0
 - A branch can be tested live before it is released: usedtp Logger's dry run (`UsedtpLogger.selfTest.dryRun({ repo: "light-cantrip", sha })`) now works for Light Cantrip. While it runs, only the branch copy acts; the installed copy stands aside and takes over again afterwards.
 - The self-test is split into parts (card, containers, follow, shots) so a dry run can run one alone.
