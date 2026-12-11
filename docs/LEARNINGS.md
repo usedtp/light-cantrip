@@ -9,6 +9,8 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - `game.settings.get` returns a copy, as Foundry does (KIT-GAP in the helper: the kit returns the stored value), so code that edits a fetched records object without saving is caught. (2026-12-11)
 - Kit v2 fires document hooks on create, update and delete: never fire `deleteItem` by hand after a delete, or the handler runs twice. A flag set to null stays null (`getFlag` gives null, not undefined), as in Foundry; the old mock deleted it. (2026-12-11, gm.test.mjs failed until changed)
 - Coverage floor is on: coverage-baseline.json, checked by `npm run check` and CI (logger bd31fd3). selftest.mjs is low (9%) because it runs only live in Foundry. (2026-12-11)
+- DialogV2 is not in the kit (KIT-GAP in the helper): `env.answerDialogs(fn)` answers each prompt or wait, `env.submit(values)` presses OK through the dialog's own callback, `env.dialogs` records them. (2026-12-11, picker and api tests)
+- Never fake a Light's state by editing the record alone: ending a ground or attached Light gives its object back, so a lit piece still in the inventory is counted twice and the next test's stack is off by one. Remove the piece as a shot does. (2026-12-11, api.test.mjs failed until fixed)
 
 ## GM requests (1.5.0)
 - scripts/net.mjs registers each action with `UsedtpLogger.gm.register` at init, with a validator from scripts/validate.mjs. A handler throws an Error whose message the sender sees; net.mjs wraps it as `{ error }` so the helper does not log it as a crash and the player still gets the text. (2026-12-11)
