@@ -49,7 +49,7 @@ export async function postCastCard(rec) {
   return create(content, rec, "cast");
 }
 
-const REASONS = ["recast", "relit", "dismiss", "expired", "collected", "changedHands", "itemGone", "gm"];
+const REASONS = ["recast", "relit", "dismiss", "expired", "collected", "changedHands", "itemGone", "gm", "darkness"];
 
 export async function postEndNote(rec, reason) {
   const why = REASONS.includes(reason) ? L(`reason.${reason}`) : reason;

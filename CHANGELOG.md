@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+- New (2024 PHB p.260, Darkness): a Darkness spell whose area overlaps a Light's light dispels it. The Light ends, the object gets its name back (a lit piece goes back into its stack), and the end card says a Darkness spell dispelled it. Any darkness source on the scene counts, placed by the GM or on a token (Darkness cast on an object a creature holds), as in Dark Vision Check. It is checked when a darkness source is made, moved or turned on, and when a Light moves, so carrying a Light into Darkness ends it too. A covered Light sheds no light and is left alone until uncovered.
+- New setting "Darkness puts out Light" (on). Turn it off if your maps use darkness sources for plain shadow.
+
 ## 1.8.0
 - New: a GM list of every active Light. It shows each lit object, who carries it (or the creature it is stuck in, or that it lies on the ground, with the scene), who cast it, and the game time left (or "until dismissed" with that house rule). Each Light has a Dismiss button; the list opens again with what is left. Open it from the "Light Cantrip" macro with no token selected, from the "All Lights" button in the macro menu (GM only), or with `game.modules.get("light-cantrip").api.lights()`.
 

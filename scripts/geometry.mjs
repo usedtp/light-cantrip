@@ -120,3 +120,25 @@ export function reachDistance(a, b, gridSize, gridDistance) {
   const squares = Math.round(Math.max(gapX, gapY) / gridSize) + 1;
   return squares * gridDistance;
 }
+
+/**
+ * Lights a Darkness spell puts out. 2024 PHB p.260, Darkness: "If any of this spell's area overlaps with an area of
+ * Bright Light or Dim Light created by a spell of level 2 or lower, that other spell is dispelled." Light is a cantrip,
+ * so any overlap ends it. Both areas are spheres: they overlap when the centres are closer than the two radii added
+ * (touching edges do not overlap). Walls are not counted: an area overlaps whatever stands between.
+ * @param {{key:string,x:number,y:number,elevation?:number,radius:number}[]} lights  x, y in pixels; elevation, radius in grid units
+ * @param {{x:number,y:number,elevation?:number,radius:number}[]} darks  darkness areas, same units
+ * @param {number} unitsPerPx  grid units per pixel (scene.grid.distance / scene.grid.size)
+ * @returns {string[]} keys of the Lights to end, each once
+ */
+export function dispelledByDarkness(lights, darks, unitsPerPx) {
+  const out = new Set();
+  for (const l of lights) {
+    for (const d of darks) {
+      if (!(d.radius > 0) || !(l.radius > 0)) continue;
+      const dx = (l.x - d.x) * unitsPerPx, dy = (l.y - d.y) * unitsPerPx, dz = (l.elevation ?? 0) - (d.elevation ?? 0);
+      if (Math.hypot(dx, dy, dz) < l.radius + d.radius) { out.add(l.key); break; }
+    }
+  }
+  return [...out];
+}

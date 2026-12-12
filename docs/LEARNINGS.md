@@ -12,6 +12,7 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - DialogV2 is not in the kit (KIT-GAP in the helper): `env.answerDialogs(fn)` answers each prompt or wait, `env.submit(values)` presses OK through the dialog's own callback, `env.dialogs` records them. (2026-12-11, picker and api tests)
 - Never fake a Light's state by editing the record alone: ending a ground or attached Light gives its object back, so a lit piece still in the inventory is counted twice and the next test's stack is off by one. Remove the piece as a shot does. (2026-12-11, api.test.mjs failed until fixed)
 - Dialog HTML is escaped with `esc()`, so the readable i18n keys in a test (`KEY {"who":"Mage"}`) show as `&quot;` inside it. Read it back with `.replaceAll("&quot;", '"')` before matching. (2026-12-12, roster.test.mjs failed until fixed)
+- tests/selftest.test.mjs runs the live suite on the kit world with a small stand-in runner (fake-time `step` and `waitFor`, `feature` filter) and plain items for the compendium (KIT-GAP: `game.packs`, dnd5e.equipment24). "shots" is left out: it needs dnd5e's attack activity. New live steps now fail in Node first, and selftest.mjs coverage no longer drops with each live-only step. (2026-12-12)
 
 ## GM requests (1.5.0)
 - scripts/net.mjs registers each action with `UsedtpLogger.gm.register` at init, with a validator from scripts/validate.mjs. A handler throws an Error whose message the sender sees; net.mjs wraps it as `{ error }` so the helper does not log it as a crash and the player still gets the text. (2026-12-11)
@@ -56,3 +57,9 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 
 ## GM list of Lights (1.8.0)
 - roster.mjs puts each Light's Dismiss on a DialogV2.wait button (action `end-<row>`), the same dialog the macro menu uses, so no unverified render hook is needed for buttons inside the table. Dismiss sends the GM-only "end" request and reopens the list. Time left is `startedWorld + 3600 - worldTime`, read from the same records `expire()` uses. (2026-12-12, tests/roster.test.mjs)
+
+## Darkness ends Light (1.9.0)
+- Rule checked on D&D Beyond's 2024 Darkness page (PHB p.260): "If any of this spell's area overlaps with an area of Bright Light or Dim Light created by a spell of level 2 or lower, that other spell is dispelled." 15-ft-radius sphere. The SRD 5.2.1 PDF could not be read from a session (host blocked; the fetched copy stops before the spells). (2026-12-12)
+- v14 LightData has `negative` (BooleanField), on AmbientLight `config` and TokenDocument `light` (Foundry v14 API page for LightData, read 2026-12-12). Its meaning, a darkness source, and whether the dnd5e 6 Darkness spell makes one, are inferred: the self-test "darkness" feature checks the first live; the second needs a cast in a live world. (2026-12-12)
+- A check that ends a Light starts timers in a chain (darkness 200 ms, then the end's reconcile 150 ms). In Node tests one `env.wait()` runs only the first; tick several times (`settle()` in tests/darkness.test.mjs) before asserting the scene light is gone. (2026-12-12, darkness.test.mjs failed until fixed)
+
