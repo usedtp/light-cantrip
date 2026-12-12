@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.0
+- New: a GM list of every active Light. It shows each lit object, who carries it (or the creature it is stuck in, or that it lies on the ground, with the scene), who cast it, and the game time left (or "until dismissed" with that house rule). Each Light has a Dismiss button; the list opens again with what is left. Open it from the "Light Cantrip" macro with no token selected, from the "All Lights" button in the macro menu (GM only), or with `game.modules.get("light-cantrip").api.lights()`.
+
 ## 1.7.3
 - Fix (review LC-8): firing the last lit bolt or throwing a lit weapon could end the Light on a slow connection, while the chat card still said where it landed. The GM waited a fixed 3 seconds for the shot; it now waits 20 seconds, longer than a player ever waits for the GM. The player's browser also tells the GM where the shot went before it posts the card, and posts no card when the GM did not place the light.
 - Faster (review LC-9): casting, covering, dismissing, collecting and ending a Light now check only the scenes that Light can touch (its owner's scenes, where it landed, and where its light was), not every scene in the world. The open-container names are read once per check instead of once per Light.

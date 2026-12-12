@@ -12,6 +12,7 @@
   "scripts/net.mjs": 94,
   "scripts/picker.mjs": 100,
   "scripts/records.mjs": 95,
+  "scripts/roster.mjs": 97,
   "scripts/selftest.mjs": 9,
   "scripts/settings.mjs": 100,
   "scripts/spell.mjs": 91,

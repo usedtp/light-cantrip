@@ -3,6 +3,7 @@ import { canControl as allowed } from "./auth.mjs";
 import { log } from "./diag.mjs";
 import { request } from "./net.mjs";
 import { openPicker } from "./picker.mjs";
+import { openRoster } from "./roster.mjs";
 import { isLightSpell } from "./geometry.mjs";
 
 /* game.modules.get("light-cantrip").api: the macro menu, casting and the actions players run on a Light. */
@@ -35,8 +36,9 @@ async function cast(actor = defaultActor()) {
   return ui.notifications.warn(L("noSpell", { name: actor.name }));
 }
 
-/** One-button menu for the macro: cast, or manage the active Light. */
+/** One-button menu for the macro: cast, or manage the active Light. A GM with no token selected gets the list of every Light. */
 async function menu(actor = defaultActor()) {
+  if (!actor && game.user.isGM) return openRoster();
   if (!actor) return ui.notifications.warn(L("selectToken"));
   const rec = record(actor.uuid);
   if (!rec) return cast(actor);
@@ -47,6 +49,7 @@ async function menu(actor = defaultActor()) {
     { action: "dismiss", label: L("dismiss"), icon: "fa-solid fa-xmark" },
     { action: "recast", label: L("recast"), icon: "fa-solid fa-lightbulb" }
   ];
+  if (game.user.isGM) buttons.push({ action: "all", label: L("allLights"), icon: "fa-solid fa-list" });
   buttons.push({ action: "report", label: L("report"), icon: "fa-solid fa-flag" });
   if (rec.state !== "carried") buttons.unshift({ action: "collect", label: L("collect"), icon: "fa-solid fa-hand", default: true });
   const choice = await DialogV2.wait({
@@ -59,6 +62,7 @@ async function menu(actor = defaultActor()) {
   if (choice === "dismiss") return api.dismiss(rec.key);
   if (choice === "collect") return api.collect(rec.key);
   if (choice === "recast") return cast(actor);
+  if (choice === "all") return openRoster();
   if (choice === "report") return api.report("error", { key: rec.key });
   return null;
 }
@@ -73,6 +77,8 @@ export const api = {
   cover: key => request("cover", { key }),
   dismiss: key => request("dismiss", { key }),
   collect: key => request("collect", { key }),
+  /** GM: the list of every active Light, with a Dismiss button for each. */
+  lights: () => openRoster(),
   /** GM: end any Light. */
   end: key => request("end", { key }),
   /** GM or tests: light an item without the spell or the picker. */

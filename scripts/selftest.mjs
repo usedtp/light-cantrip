@@ -3,6 +3,7 @@ import { tokenCenter } from "./geometry.mjs";
 import { startDryRun } from "./copy.mjs";
 import { api as branchApi } from "./api.mjs";
 import { registerAll } from "./wire.mjs";
+import { rosterRows } from "./roster.mjs";
 
 /*
  * Live self-test, run by usedtp Logger in the GM's browser once per module version.
@@ -70,6 +71,15 @@ export async function suite(t) {
       const msg = await t.waitFor(() => game.messages.find(m => m.getFlag(MODULE_ID, "kind") === "cast" && m.getFlag(MODULE_ID, "key") === key), { message: "cast card" });
       t.ok(msg.whisper.includes(game.user.id), "whispered to the GM");
       for (const a of ["dismiss", "report-error", "report-unclear"]) t.ok(msg.content.includes(`data-lc-action="${a}"`), `card has ${a}`);
+    });
+    await t.step("the GM list of Lights shows the bolt, carried by the archer, with its time left", async () => {
+      const rows = rosterRows(records(), game.time.worldTime, houseRule("untilDismissed"));
+      const row = rows.find(r => r.key === key);
+      t.ok(row, `the list has the archer's Light (${rows.length} rows)`);
+      t.equal(row?.state, "carried", "state");
+      t.equal(row?.holder, archer.name, "holder");
+      if (houseRule("untilDismissed")) t.equal(row?.left, null, "until dismissed: no time limit");
+      else t.ok(row?.left > 0 && row?.left <= 3600, `time left within the hour (${row?.left} s)`);
     });
   });
 
