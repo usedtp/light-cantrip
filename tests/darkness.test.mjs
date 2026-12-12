@@ -18,7 +18,11 @@ const scene = env.scene({ id: "s1", name: "Crypt" });
 const archer = env.actor({ id: "archer", name: "Archer", owners: ["p1"], items: [
   { id: "bolts", name: "Bolts", type: "consumable", system: { quantity: 5, type: { value: "ammo" } } }
 ] });
-const mage = env.actor({ id: "mage", name: "Mage", owners: ["p2"], items: [{ id: "torch", name: "Torch", type: "loot", system: { quantity: 1 } }] });
+const mage = env.actor({ id: "mage", name: "Mage", owners: ["p2"], items: [
+  { id: "torch", name: "Torch", type: "loot", system: { quantity: 1 } },
+  { id: "dark", name: "Darkness", type: "spell", system: { level: 2, identifier: "darkness" } },
+  { id: "fog", name: "Fog Cloud", type: "spell", system: { level: 1, identifier: "fog-cloud" } }
+] });
 const archerTok = env.token(scene, archer, { x: 100, y: 100 }); // centre 150,150
 env.token(scene, mage, { x: 3000, y: 100 }); // centre 3050,150, far from the archer
 const records = () => game.settings.get("light-cantrip", "records");
@@ -30,6 +34,19 @@ const darkness = async (x, y, data = {}) => {
   await settle();
   return d;
 };
+/**
+ * The area dnd5e 6.1.2 makes when a spell is cast (template-placement.mjs): a Region named "<spell> [<user>]" with the
+ * spell in flags.dnd5e.item and a circle shape in pixels. Darkness is a 15-ft sphere: 300 px here.
+ */
+const castArea = async (itemId, x, y, name) => {
+  const item = mage.items.get(itemId);
+  const [r] = await scene.createEmbeddedDocuments("Region", [{
+    name: name ?? `${item?.name} [GM]`, shapes: [{ type: "circle", x, y, radius: 300, rotation: 0 }],
+    flags: { dnd5e: { item: item?.uuid ?? "Actor.mage.Item.gone", spellLevel: item?.system.level ?? 2 } }
+  }]);
+  await settle();
+  return r;
+};
 /** Let every chained timer run: a check ends a Light, the end schedules a reconcile, the reconcile moves a light. */
 const settle = async () => { for (let i = 0; i < 4; i++) await env.wait(300); };
 const endCards = () => env.cards().filter(c => c.getFlag("light-cantrip", "kind") === "end").map(c => c.content.replaceAll("&quot;", "\""));
@@ -40,6 +57,9 @@ beforeEach(async () => {
   for (const k of Object.keys(records())) await api.end(k);
   const extra = scene.lights.filter(l => !l.getFlag("light-cantrip", "key")).map(l => l.id);
   if (extra.length) await scene.deleteEmbeddedDocuments("AmbientLight", extra);
+  if (scene.regions.size) await scene.deleteEmbeddedDocuments("Region", scene.regions.map(r => r.id));
+  const others = scene.tokens.filter(t => !["archer", "mage"].includes(t.actorId)).map(t => t.id);
+  if (others.length) await scene.deleteEmbeddedDocuments("Token", others);
   await archerTok.update({ x: 100, y: 100, light: { negative: false, bright: 0, dim: 0 } });
   await archer.updateEmbeddedDocuments("Item", [{ _id: "bolts", "system.quantity": 5 }]);
   set("darknessEndsLight", true);
@@ -133,4 +153,49 @@ test("setting off: Darkness puts out no Light", async () => {
   await darkness(250, 150);
   assert.ok(records()[archer.uuid]);
   assert.deepEqual(await checkDarkness(scene), []);
+});
+
+test("a cast Darkness spell: the area dnd5e draws within 55 ft of a Light ends it", async () => {
+  await lightBolt();
+  await castArea("dark", 150 + 1000, 150); // 50 ft away
+  assert.equal(records()[archer.uuid], undefined, "the Light ended");
+  assert.ok(endCards().some(c => /reason\.darkness/.test(c)), "the end card gives the Darkness reason");
+  assert.equal(scene.regions.size, 1, "the spell's area is left as dnd5e made it");
+});
+
+test("a cast Darkness more than 55 ft away leaves the Light on; moved into reach, it ends it", async () => {
+  await lightBolt();
+  const r = await castArea("dark", 150 + 1200, 150); // 60 ft away
+  assert.ok(records()[archer.uuid], "60 ft: the Light goes on");
+  await r.update({ shapes: [{ type: "circle", x: 150 + 900, y: 150, radius: 300, rotation: 0 }] });
+  await settle();
+  assert.equal(records()[archer.uuid], undefined, "45 ft: the Light ended");
+});
+
+test("another spell's area, and a hand-drawn Region, end nothing", async () => {
+  await lightBolt();
+  await castArea("fog", 250, 150);
+  await scene.createEmbeddedDocuments("Region", [{ name: "Darkness [GM]", shapes: [{ type: "circle", x: 250, y: 150, radius: 300 }] }]);
+  await settle();
+  assert.ok(records()[archer.uuid]);
+});
+
+test("a cast Darkness whose spell is gone is known by its name", async () => {
+  await lightBolt();
+  await castArea("gone", 250, 150, "Darkness [Player 1]");
+  assert.equal(records()[archer.uuid], undefined);
+});
+
+test("a Light cast next to a Darkness already on the map ends", async () => {
+  await castArea("dark", 450, 150);
+  await api.castOn({ caster: archer, itemId: "bolts" });
+  await settle();
+  assert.equal(records()[archer.uuid], undefined);
+});
+
+test("setting off: a cast Darkness puts out no Light", async () => {
+  set("darknessEndsLight", false);
+  await lightBolt();
+  await castArea("dark", 250, 150);
+  assert.ok(records()[archer.uuid]);
 });

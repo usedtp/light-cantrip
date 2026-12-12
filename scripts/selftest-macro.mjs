@@ -27,7 +27,7 @@ export async function macroSteps(t, { api, archer }) {
 
   await t.feature("spelldata", async () => {
     // dnd5e 6.1.2 source, packs/_source/spells24/2nd-level/darkness.yml: one utility activity, a 15-ft sphere template,
-    // no effects, no light. So casting it places an area only; a Light ends when a darkness source is placed there.
+    // no effects, no light. So casting it places an area only; darkness.mjs reads that area (1.10.0).
     await t.step("dnd5e's Darkness spell makes an area only, no darkness source of its own", async () => {
       const pack = game.packs.get("dnd5e.spells24");
       if (!pack) return t.notRun("dnd5e.spells24 compendium not found");
@@ -38,7 +38,7 @@ export async function macroSteps(t, { api, archer }) {
       const lightChanges = [...spell.effects].flatMap(e => [...(e.system?.changes ?? e.changes ?? [])]).filter(c => /light|negative/i.test(c.key));
       t.ok(!lightChanges.length && !activities.includes("summon"),
         `Darkness (dnd5e ${game.system.version}): activities ${activities}, template ${spell.system.target?.template?.type ?? "none"}, `
-        + `light changes ${JSON.stringify(lightChanges)}. If this fails, dnd5e now makes darkness itself: Light Cantrip can drop the placed-source step.`);
+        + `light changes ${JSON.stringify(lightChanges)}. If this fails, dnd5e now makes darkness itself: check that a Light is not ended twice.`);
     });
   });
 }

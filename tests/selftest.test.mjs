@@ -24,17 +24,25 @@ function runner(only) {
   let scene = null;
   const t = {
     fails, steps,
-    scene: async data => (scene = env.scene({ id: "selftest", ...data })),
+    scene: async data => { scene = env.scene({ id: "selftest", ...data }); env.templatePlacement(scene); return scene; },
     actor: async data => env.actor({ id: data.name.replace(/\W/g, ""), ...data }),
     // KIT-GAP: no dnd5e.equipment24 compendium in the kit; plain items with the names asked for (no attack activity).
-    items: async (actor, pack, names) => actor.createEmbeddedDocuments("Item", names.map(name => ({
+    items: async (actor, pack, names) => actor.createEmbeddedDocuments("Item", names.map(name => name === "Darkness" ? {
+      name, type: "spell", system: { level: 2, identifier: "darkness", activities: [{ type: "utility", target: { template: { type: "sphere", size: 15 } } }] }
+    } : ({
       name, type: name === "Bolts" ? "consumable" : name === "Light Crossbow" ? "weapon" : "container",
       system: { quantity: name === "Bolts" ? 20 : 1, activities: [], ...(name === "Bolts" ? { type: { value: "ammo" } } : {}) }
-    }))),
+    }))).then(items => {
+      // The activity's item, as dnd5e links them.
+      for (const i of items) for (const a of i.system.activities ?? []) Object.assign(a, { item: i, uuid: `${i.uuid}.Activity.a` });
+      return items;
+    }),
     token: async (actor, data) => env.token(scene, actor, data),
     target: () => null,
     fixDice: () => null,
     skip: reason => fails.push(`skipped: ${reason}`),
+    // A step that needs what only a live world has (a dnd5e compendium or map placement).
+    notRun: reason => steps.push(`not run: ${reason}`),
     ok: (v, msg) => { if (!v) fails.push(msg); },
     equal: (a, b, msg) => { if (a !== b) fails.push(`${msg}: ${a} !== ${b}`); },
     waitFor: async (fn, { message = "waitFor" } = {}) => {
@@ -56,4 +64,6 @@ test("self-test: setup, card, containers, follow and darkness steps pass on the 
   assert.deepEqual(t.fails, []);
   assert.ok(t.steps.some(s => /darkness source next to the archer puts the Light out/.test(s)), t.steps.join(" | "));
   assert.ok(t.steps.some(s => /GM list of Lights/.test(s)));
+  assert.ok(t.steps.some(s => /Darkness spell, cast 2 squares from the archer, puts the Light out/.test(s)), t.steps.join(" | "));
+  assert.equal(game.scenes.get("selftest").regions.size, 0, "the step removes the area it made");
 });

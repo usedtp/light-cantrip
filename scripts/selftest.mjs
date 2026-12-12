@@ -170,6 +170,40 @@ export async function suite(t) {
       }
       await dark.delete();
     });
+
+    // dnd5e 6.1.2 draws a cast Darkness as a Region only (template-placement.mjs). Only the map click is replaced:
+    // dnd5e builds the Region from the spell itself, 2 squares from the archer.
+    await t.step(on ? "dnd5e's Darkness spell, cast 2 squares from the archer, puts the Light out"
+      : "setting off: dnd5e's Darkness spell leaves the Light on", async () => {
+      const Placement = globalThis.dnd5e?.canvas?.TemplatePlacement;
+      if (!Placement?.fromActivity) return t.notRun("dnd5e.canvas.TemplatePlacement not found");
+      const [spell] = await t.items(archer, "dnd5e.spells24", ["Darkness"]);
+      if (!spell) return t.notRun("no Darkness spell in dnd5e.spells24");
+      const area = [...spell.system.activities].find(a => a.target?.template?.type);
+      let region = null;
+      try {
+        await api.castOn({ caster: archer, itemId: bolts.id });
+        await t.waitFor(() => records()[key] && lightsFor(scene, key).length === 1, { message: "Light on again" });
+        const c = tokenCenter(archerTok, size);
+        const place0 = Placement.place;
+        Placement.place = async () => [{ type: "circle", x: c.x + size * 2, y: c.y, radius: 15 * size / scene.grid.distance, rotation: 0 }];
+        try { [region] = await Placement.fromActivity(area) ?? []; } finally { Placement.place = place0; }
+        t.equal(region?.documentName, "Region", `the cast made a Region (flags ${JSON.stringify(region?.flags?.dnd5e ?? null)})`);
+        if (on) {
+          await t.waitFor(() => !records()[key] && !lightsFor(scene, key).length, { timeout: 10000, message: "Light dispelled by the cast Darkness" });
+        } else {
+          await new Promise(r => setTimeout(r, 1500));
+          t.ok(records()[key] && lightsFor(scene, key).length === 1, "the Light is still on 1.5 s later");
+        }
+      } finally {
+        if (region && scene.regions.get(region.id)) await region.delete();
+        if (records()[key]) {
+          await api.dismiss(key);
+          await t.waitFor(() => !records()[key], { message: "Light ended" });
+        }
+        if (archer.items.get(spell.id)) await spell.delete();
+      }
+    });
   });
 }
 
