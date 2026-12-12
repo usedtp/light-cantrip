@@ -33,6 +33,10 @@
         "name": "Dim radius (total)",
         "hint": "Outer edge of dim light from the center, in grid units. 2024 PHB: 20 ft bright plus 20 ft dim = 40."
       },
+      "darknessEndsLight": {
+        "name": "Darkness puts out Light",
+        "hint": "2024 PHB Darkness: a Darkness spell whose area overlaps a Light's light dispels it. Any darkness source on the scene (ambient or token) counts as the Darkness spell, as in Dark Vision Check. Turn off if your maps use darkness sources for plain shadow."
+      },
       "createMacro": {
         "name": "Create the Light Cantrip macro",
         "hint": "Adds a 'Light Cantrip' macro every player can drag to their hotbar."
@@ -118,7 +122,8 @@
         "changedHands": "it changed hands",
         "itemGone": "the object is gone",
         "gm": "ended by the GM",
-        "expired": "1 hour has passed"
+        "expired": "1 hour has passed",
+        "darkness": "a Darkness spell overlaps its light and dispels it"
       },
       "reportPrompt": "Problem?",
       "reportError": "Error",

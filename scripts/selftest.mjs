@@ -8,7 +8,7 @@ import { rosterRows } from "./roster.mjs";
 /*
  * Live self-test, run by usedtp Logger in the GM's browser once per module version.
  * A test archer lights one crossbow bolt, fires it at a test goblin (hit, then miss), and the light must land where
- * the rules in force say. Features (run one with the dry run's `only`): card, containers, follow, shots.
+ * the rules in force say. Features (run one with the dry run's `only`): card, containers, follow, shots, darkness.
  * Casting is setup and dismissing is the last setup step, so each feature runs alone.
  */
 
@@ -143,6 +143,30 @@ export async function suite(t) {
   await t.step("dismiss ends the Light and leaves no light behind", async () => {
     await api.dismiss(key);
     await t.waitFor(() => !records()[key] && !lightsFor(scene, key).length, { message: "Light ended" });
+  });
+
+  // 2024 PHB p.260: Darkness dispels a Light whose light it overlaps. Reads the world's setting; never changes it.
+  await t.feature("darkness", async () => {
+    const on = cfg.darknessEndsLight !== false;
+    await t.step(on ? "a darkness source next to the archer puts the Light out" : "setting off: a darkness source leaves the Light on", async () => {
+      await api.castOn({ caster: archer, itemId: bolts.id });
+      await t.waitFor(() => records()[key] && lightsFor(scene, key).length === 1, { message: "Light on again" });
+      const c = tokenCenter(archerTok, size);
+      const [dark] = await scene.createEmbeddedDocuments("AmbientLight", [{ x: c.x + size * 2, y: c.y, config: { negative: true, bright: 15, dim: 15 } }]);
+      t.ok(dark?.config?.negative === true, `the darkness source is negative (${dark?.config?.negative})`);
+      if (on) {
+        await t.waitFor(() => !records()[key] && !lightsFor(scene, key).length, { timeout: 10000, message: "Light dispelled" });
+        const card = game.messages.find(m => m.getFlag(MODULE_ID, "kind") === "end" && m.getFlag(MODULE_ID, "key") === key
+          && m.content.includes(game.i18n.localize("LIGHTCANTRIP.card.reason.darkness")));
+        t.ok(card, "the end card gives the Darkness reason");
+      } else {
+        await new Promise(r => setTimeout(r, 1500));
+        t.ok(records()[key] && lightsFor(scene, key).length === 1, "the Light is still on 1.5 s later");
+        await api.dismiss(key);
+        await t.waitFor(() => !records()[key], { message: "Light ended" });
+      }
+      await dark.delete();
+    });
   });
 }
 

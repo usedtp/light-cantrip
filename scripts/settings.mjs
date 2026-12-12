@@ -20,6 +20,7 @@ export function registerSettings() {
   reg("openContainers", { scope: "world", type: String, default: "Quiver" });
   reg("brightRadius", { scope: "world", type: Number, default: 20 });
   reg("dimRadius", { scope: "world", type: Number, default: 40 });
+  reg("darknessEndsLight", { scope: "world", type: Boolean, default: true });
   reg("createMacro", { scope: "world", type: Boolean, default: true });
   reg("defaultColor", { scope: "client", type: String, default: "#ffe7b3" });
 

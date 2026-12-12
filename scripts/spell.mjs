@@ -98,7 +98,7 @@ export async function cast({ casterUuid, ownerUuid, itemId, color }, user) {
 /**
  * Ends a Light. Puts the object back: a split-off piece merges into its stack, a whole item gets its name back.
  * Fired ammunition comes back to the stack (collected).
- * @param {string} reason  recast | relit | dismiss | expired | changedHands | itemGone | gm
+ * @param {string} reason  recast | relit | dismiss | expired | changedHands | itemGone | gm | darkness
  * @param {{restore?: boolean}} [opts]  restore false: the object is gone or moved, leave inventories alone.
  */
 export async function endRecord(key, reason, { restore = true } = {}) {
