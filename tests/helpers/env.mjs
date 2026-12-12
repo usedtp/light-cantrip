@@ -22,20 +22,9 @@ export function setup(o = {}) {
   // KIT-GAP: game.settings.get returns the stored value; Foundry returns a copy, so code that edits a fetched
   // records object without saving it must not change what is stored.
   game.settings.get = (m, k) => structuredClone(env.store.get(`${m}.${k}`));
-  // KIT-GAP: an AmbientLight's config.color is a Color in Foundry (the module reads .css); the kit keeps the string.
-  const toColor = light => { if (typeof light.config?.color === "string") light.config.color = { css: light.config.color }; };
-  Hooks.on("createAmbientLight", toColor);
-  Hooks.on("updateAmbientLight", toColor);
-  // KIT-GAP: User#targets (the tokens a user targets) is not in the kit.
-  for (const u of game.users.contents) u.targets = new Set();
-  game.time = { worldTime: 0 };
-  // KIT-GAP: foundry.applications.api.DialogV2 is not in the kit. Each dialog is recorded in env.dialogs and answered
-  // by the function given to env.answerDialogs; the default closes it (null).
-  env.dialogs = [];
-  let answer = () => null;
-  env.answerDialogs = fn => { answer = fn; };
-  const dialog = kind => async options => { const d = { kind, options }; env.dialogs.push(d); return answer(d); };
-  foundry.applications.api = { DialogV2: { prompt: dialog("prompt"), wait: dialog("wait") } };
+  // Light colors (.css), user targets, game.time and DialogV2 are the kit's. Dialogs land in env.dialogs as
+  // { kind, options }; env.answerDialogs(fn) answers each with fn(dialog), and the default closes it (null).
+  env.answerDialogs = fn => { env.dialogAnswer = (options, d) => fn(d); };
   /** An answer that presses a prompt's OK with these form values, through the dialog's own callback. */
   env.submit = values => ({ options }) => options.ok.callback(new Event("submit"), {
     form: { elements: Object.fromEntries(Object.entries(values).map(([k, v]) => [k, { value: v }])) }
