@@ -14,11 +14,12 @@
   "scripts/picker.mjs": 100,
   "scripts/records.mjs": 95,
   "scripts/roster.mjs": 97,
-  "scripts/selftest.mjs": 68,
+  "scripts/selftest-macro.mjs": 14,
+  "scripts/selftest.mjs": 71,
   "scripts/settings.mjs": 100,
   "scripts/spell.mjs": 91,
   "scripts/util.mjs": 100,
   "scripts/validate.mjs": 100,
-  "scripts/watch.mjs": 62,
+  "scripts/watch.mjs": 68,
   "scripts/wire.mjs": 95
 }

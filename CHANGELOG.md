@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.0
+- New: casting dnd5e's own Darkness spell now puts out a Light whose light its 15-foot sphere overlaps (2024 PHB p.260). dnd5e 6.1.2 makes only the spell's area on the map when Darkness is cast; Light Cantrip reads that area (it knows the spell by its identifier "darkness", or by the area's name if the spell was deleted) and never changes or removes it. Moving the area, or lighting an object next to one, is checked too. Other spells' areas and hand-drawn areas end nothing. The setting "Darkness puts out Light" covers this too.
+- Live self-test: the "darkness" feature casts dnd5e's real Darkness spell 2 squares from the lit test archer and checks the Light ends, then removes the area and the spell.
+
 ## 1.9.1
 - Live self-test, two new steps that replace checks done by hand:
   - "macro": the Light Cantrip macro with no token selected opens the GM list of Lights, and the list names the test archer's Light.

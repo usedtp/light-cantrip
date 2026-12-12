@@ -41,6 +41,21 @@ export function setup(o = {}) {
   env.clearTimers = () => { mock.timers.reset(); mock.timers.enable({ apis: ["setTimeout"] }); };
   /** Fire a hook as Foundry does and wait for its async handlers. */
   env.fire = async (name, ...args) => { Hooks.callAll(name, ...args); await env.settle(); };
+  // KIT-GAP: dnd5e's map placement (dnd5e.canvas.TemplatePlacement) is not in the kit. This stand-in makes the Region
+  // as dnd5e 6.1.2 module/canvas/template-placement.mjs does: the shapes place() returns, the name "<spell> [<user>]"
+  // and the spell in flags.dnd5e.item, on the viewed scene. The real one is checked by the live self-test.
+  env.templatePlacement = scene => {
+    globalThis.dnd5e = { canvas: { TemplatePlacement: {
+      place: async () => [],
+      async fromActivity(activity) {
+        const shapes = await this.place();
+        return scene.createEmbeddedDocuments("Region", [{
+          name: `${activity.item.name} [${game.user.name}]`, shapes,
+          flags: { dnd5e: { activity: activity.uuid, item: activity.item.uuid, spellLevel: activity.item.system.level } }
+        }]);
+      }
+    } } };
+  };
   /** Chat cards this module posted, in order. */
   env.cards = () => game.messages.contents;
   return env;

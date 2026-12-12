@@ -8,7 +8,7 @@ import { cast, setCover, dismiss, collect, fired, endRecord, expire } from "./sp
 import {
   onUpdateToken, onDeleteToken, onCreateItem, onDeleteItem, onUpdateItem, onUpdateScene, onDeleteCombat, ensureMacro
 } from "./watch.mjs";
-import { onLightChange, onTokenChange, checkDarkness } from "./darkness.mjs";
+import { onLightChange, onTokenChange, onRegionChange, checkDarkness } from "./darkness.mjs";
 
 /*
  * GM side wiring. The work lives in:
@@ -46,6 +46,8 @@ export function registerGM() {
   // Darkness (2024 PHB p.260): a darkness source made or moved, or a Light placed or moved, may end a Light.
   Hooks.on("createAmbientLight", gm(onLightChange));
   Hooks.on("updateAmbientLight", gm(onLightChange));
+  Hooks.on("createRegion", gm(onRegionChange));
+  Hooks.on("updateRegion", gm(onRegionChange));
   Hooks.on("createToken", gm(t => onTokenChange(t)));
   Hooks.on("updateToken", gm(onTokenChange));
   Hooks.on("updateWorldTime", gm(t => serial("expire", () => expire(t)).catch(() => null)));
