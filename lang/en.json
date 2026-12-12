@@ -81,7 +81,23 @@
       "dismiss": "Dismiss",
       "collect": "Collect",
       "recast": "Cast again",
-      "report": "Report a problem"
+      "report": "Report a problem",
+      "allLights": "All Lights"
+    },
+    "roster": {
+      "title": "Active Lights",
+      "gmOnly": "Only the GM can see the list of every Light.",
+      "none": "No Light is active.",
+      "col": { "item": "Object", "holder": "Where", "caster": "Caster", "left": "Time left" },
+      "carried": "carried by {who}",
+      "attached": "stuck in {who} ({scene})",
+      "ground": "on the ground ({scene})",
+      "covered": "(covered)",
+      "untilDismissed": "until dismissed",
+      "ending": "ending",
+      "minutes": "{m} min",
+      "dismiss": "Dismiss {item} ({caster})",
+      "close": "Close"
     },
     "card": {
       "castTitle": "Light",

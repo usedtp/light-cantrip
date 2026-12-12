@@ -11,7 +11,9 @@ Manifest URL: `https://github.com/usedtp/light-cantrip/releases/latest/download/
 - **Cast Light from the spell sheet.** The picker opens: choose the object and a color.
 - **Or use the "Light Cantrip" macro** (created in the Macro Directory; drag it to the hotbar).
   - No active Light: casts it.
-  - Active Light: Collect, Cover/Uncover, Dismiss, Cast again.
+  - Active Light: Collect, Cover/Uncover, Dismiss, Cast again (and All Lights for the GM).
+  - GM with no token selected: the list of every active Light.
+- **All Lights (GM):** one window with every active Light: the object, who carries it (or the creature it is stuck in, or the ground, with the scene), the caster and the game time left. Dismiss ends one Light; the list opens again with the rest.
 - **Cast card** (whispered to the caster's player and the GM): Cover/Uncover, Dismiss, Error, Unexpected. Dismiss shows for the caster's player and the GM only.
 - A GM must be logged in. The GM's browser makes the item and light changes.
 
@@ -51,4 +53,4 @@ With the optional [Table Rules](https://github.com/usedtp/table-rules) module on
 - Test a branch before it is installed, from a GM macro or the console: `UsedtpLogger.selfTest.dryRun({ repo: "light-cantrip", sha: "<full commit>" })`. Add `only: ["shots"]` to run one part: `card`, `containers`, `follow` or `shots`. The world must already run Light Cantrip 1.7.0 or newer; reload the page after a dry run.
 
 ## API
-`game.modules.get("light-cantrip").api`: `menu(actor)`, `cast(actor)`, `pick(actor)`, `records()`, `cover(key)`, `dismiss(key)`, `collect(key)`, `end(key)` (GM), `report(category)`.
+`game.modules.get("light-cantrip").api`: `menu(actor)`, `cast(actor)`, `pick(actor)`, `records()`, `cover(key)`, `dismiss(key)`, `collect(key)`, `end(key)` (GM), `lights()` (GM: the list of every Light), `report(category)`.

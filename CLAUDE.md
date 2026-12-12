@@ -5,7 +5,7 @@ Foundry VTT v14 module for dnd5e 6.x: the Light cantrip on an object, carried, t
 ## Files
 - Pure, no Foundry documents: `geometry.mjs` (landing, reach, containers, projectiles), `auth.mjs` (who may act), `validate.mjs` (GM request payloads), `util.mjs`.
 - GM side, imports one way: `records.mjs` (store, `serial()`) and `auth.mjs`, then `lights.mjs` (scene lights, `diffLights`), then `spell.mjs` (cast, cover, end), then `watch.mjs` (hooks), then `gm.mjs` (wiring only).
-- Player side: `net.mjs` (GM requests through usedtp Logger's GM helper), `api.mjs` (menu and macro api), `picker.mjs` (item picker window), `attack.mjs` (dnd5e attack hook), `cards.mjs` (chat cards).
+- Player side: `net.mjs` (GM requests through usedtp Logger's GM helper), `api.mjs` (menu and macro api), `picker.mjs` (item picker window), `roster.mjs` (the GM's list of every Light; `rosterRows` is pure), `attack.mjs` (dnd5e attack hook), `cards.mjs` (chat cards).
 - `copy.mjs` which loaded copy acts during a logger dry run: register hooks with `onHook()`, never bare `Hooks.on`.
 - `settings.mjs` settings and house rules (`houseRule(key)`); `selftest.mjs` the live self-test; `diag.mjs` the logger template (change only MODULE_ID and TITLE).
 

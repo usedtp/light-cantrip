@@ -11,6 +11,7 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - Coverage floor is on: coverage-baseline.json, checked by `npm run check` and CI (logger bd31fd3). selftest.mjs is low (9%) because it runs only live in Foundry. (2026-12-11)
 - DialogV2 is not in the kit (KIT-GAP in the helper): `env.answerDialogs(fn)` answers each prompt or wait, `env.submit(values)` presses OK through the dialog's own callback, `env.dialogs` records them. (2026-12-11, picker and api tests)
 - Never fake a Light's state by editing the record alone: ending a ground or attached Light gives its object back, so a lit piece still in the inventory is counted twice and the next test's stack is off by one. Remove the piece as a shot does. (2026-12-11, api.test.mjs failed until fixed)
+- Dialog HTML is escaped with `esc()`, so the readable i18n keys in a test (`KEY {"who":"Mage"}`) show as `&quot;` inside it. Read it back with `.replaceAll("&quot;", '"')` before matching. (2026-12-12, roster.test.mjs failed until fixed)
 
 ## GM requests (1.5.0)
 - scripts/net.mjs registers each action with `UsedtpLogger.gm.register` at init, with a validator from scripts/validate.mjs. A handler throws an Error whose message the sender sees; net.mjs wraps it as `{ error }` so the helper does not log it as a crash and the player still gets the text. (2026-12-11)
@@ -52,3 +53,6 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - A player's browser sends "fired" first and posts the shot card only when the GM answers true (`shoot()` in attack.mjs). A card posted before the GM placed the light can describe a light that never appears. (2026-12-11, review LC-8)
 - After a change to one Light, call `scheduleReconcileFor(key, rec)`, not `scheduleReconcileAll()`. It finds scenes by a light flagged with the key, the landing scene, and the owner's tokens; pass the old record when it is already deleted (endRecord). `scheduleReconcileAll()` is for ready only. (2026-12-11, review LC-9; tests/split.test.mjs)
 - The kit's `ChatMessage.create` is a static method: a test that wraps it calls the original with `create.call(ChatMessage, d)`, or `this` is undefined and the card is never posted. (2026-12-11, rules.test.mjs failed until fixed)
+
+## GM list of Lights (1.8.0)
+- roster.mjs puts each Light's Dismiss on a DialogV2.wait button (action `end-<row>`), the same dialog the macro menu uses, so no unverified render hook is needed for buttons inside the table. Dismiss sends the GM-only "end" request and reopens the list. Time left is `startedWorld + 3600 - worldTime`, read from the same records `expire()` uses. (2026-12-12, tests/roster.test.mjs)

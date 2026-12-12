@@ -7,3 +7,6 @@
 .light-cantrip-picker .hint { font-size: 0.85em; opacity: 0.85; }
 .light-cantrip-card .lc-report { display: flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 0.85em; opacity: 0.85; }
 .light-cantrip-card .lc-report button { flex: 0 0 auto; width: auto; line-height: 1.4; padding: 0 6px; }
+.light-cantrip-roster { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+.light-cantrip-roster th, .light-cantrip-roster td { text-align: left; padding: 2px 4px; }
+.light-cantrip-roster em { opacity: 0.8; }
