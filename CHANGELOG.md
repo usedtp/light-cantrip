@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.1
+- Live self-test, two new steps that replace checks done by hand:
+  - "macro": the Light Cantrip macro with no token selected opens the GM list of Lights, and the list names the test archer's Light.
+  - "spelldata": reads dnd5e's own Darkness spell and confirms what it makes when cast.
+- Corrected: casting dnd5e's Darkness spell does not end a Light by itself. dnd5e 6.1.2's Darkness item places only its 15-foot area (a template) and makes no darkness source. A Light ends when a darkness source is placed over it, as the GM does for magical darkness. The README and code comment said the spell made one.
+
 ## 1.9.0
 - New (2024 PHB p.260, Darkness): a Darkness spell whose area overlaps a Light's light dispels it. The Light ends, the object gets its name back (a lit piece goes back into its stack), and the end card says a Darkness spell dispelled it. Any darkness source on the scene counts, placed by the GM or on a token (Darkness cast on an object a creature holds), as in Dark Vision Check. It is checked when a darkness source is made, moved or turned on, and when a Light moves, so carrying a Light into Darkness ends it too. A covered Light sheds no light and is left alone until uncovered.
 - New setting "Darkness puts out Light" (on). Turn it off if your maps use darkness sources for plain shadow.

@@ -7,7 +7,7 @@ import { endRecord } from "./spell.mjs";
 
 /*
  * Darkness puts out Light (2024 PHB p.260). GM only. A darkness source on a scene (an AmbientLight or a token light
- * with config "negative", as Foundry makes for the Darkness spell or the GM's magical darkness) counts as the Darkness
+ * with config "negative", placed by the GM for the Darkness spell, whose dnd5e 6.1.2 item makes only a template,) counts as the Darkness
  * spell, as in Dark Vision Check. Each Light whose light area overlaps one ends, with the reason "darkness".
  * Checked when a light or token on the scene is made or changes, so a Light carried into Darkness ends too.
  */
