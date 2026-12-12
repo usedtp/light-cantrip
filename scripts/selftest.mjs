@@ -4,6 +4,7 @@ import { startDryRun } from "./copy.mjs";
 import { api as branchApi } from "./api.mjs";
 import { registerAll } from "./wire.mjs";
 import { rosterRows } from "./roster.mjs";
+import { macroSteps } from "./selftest-macro.mjs";
 
 /*
  * Live self-test, run by usedtp Logger in the GM's browser once per module version.
@@ -82,6 +83,8 @@ export async function suite(t) {
       else t.ok(row?.left > 0 && row?.left <= 3600, `time left within the hour (${row?.left} s)`);
     });
   });
+
+  await macroSteps(t, { api, archer });
 
   await t.feature("containers", async () => {
     await t.step("a closed backpack covers the light, a quiver does not", async () => {

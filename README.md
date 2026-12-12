@@ -20,7 +20,7 @@ Manifest URL: `https://github.com/usedtp/light-cantrip/releases/latest/download/
 ## Rules (2024 PHB p.379)
 - One Large or smaller object that isn't worn or carried by someone else. Bright 20 ft, dim 20 ft more.
 - Lasts 1 hour of game time. Covering it blocks the light. Casting again ends the old Light. The caster can dismiss it at any time (PHB ch.7, Duration). Scene lighting never ends it.
-- Darkness (PHB p.260): a Darkness spell whose 15-ft sphere overlaps the Light's light (40 ft) dispels it. Any darkness source on the scene (ambient, or a token's light) counts as the Darkness spell; walls are not counted. Setting "Darkness puts out Light" (on) turns this off for maps that use darkness sources as plain shadow.
+- Darkness (PHB p.260): a Darkness spell whose 15-ft sphere overlaps the Light's light (40 ft) dispels it. Any darkness source on the scene (ambient, or a token's light) counts as the Darkness spell; walls are not counted. dnd5e's own Darkness spell places only its area when cast (dnd5e 6.1.2 data), not a darkness source, so place a darkness light over that area for the Light to end. Setting "Darkness puts out Light" (on) turns this off for maps that use darkness sources as plain shadow.
 
 ## How it behaves
 - **Stacks:** lighting one arrow splits off "Arrow (Lit)" (qty 1). When the Light ends it merges back into the stack.
