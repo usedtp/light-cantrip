@@ -63,8 +63,7 @@ export async function suite(t) {
     t.equal(archer.items.get(rec.itemId)?.system.quantity, 1, "lit piece quantity");
     const light = await t.waitFor(() => lightsFor(scene, key)[0], { message: "light on scene" });
     t.ok(near(light, tokenCenter(archerTok, size)), "light at the archer");
-    await new Promise(r => setTimeout(r, 1500));
-    t.ok(records()[key] && lightsFor(scene, key).length === 1, "light still on 1.5 s later on a bright scene");
+    await t.never(() => !(records()[key] && lightsFor(scene, key).length === 1), "the light went out within 1.5 s on a bright scene");
   });
 
   await t.feature("card", async () => {
@@ -163,8 +162,7 @@ export async function suite(t) {
           && m.content.includes(game.i18n.localize("LIGHTCANTRIP.card.reason.darkness")));
         t.ok(card, "the end card gives the Darkness reason");
       } else {
-        await new Promise(r => setTimeout(r, 1500));
-        t.ok(records()[key] && lightsFor(scene, key).length === 1, "the Light is still on 1.5 s later");
+        await t.never(() => !(records()[key] && lightsFor(scene, key).length === 1), "the Light went out within 1.5 s");
         await api.dismiss(key);
         await t.waitFor(() => !records()[key], { message: "Light ended" });
       }
@@ -192,8 +190,7 @@ export async function suite(t) {
         if (on) {
           await t.waitFor(() => !records()[key] && !lightsFor(scene, key).length, { timeout: 10000, message: "Light dispelled by the cast Darkness" });
         } else {
-          await new Promise(r => setTimeout(r, 1500));
-          t.ok(records()[key] && lightsFor(scene, key).length === 1, "the Light is still on 1.5 s later");
+          await t.never(() => !(records()[key] && lightsFor(scene, key).length === 1), "the Light went out within 1.5 s");
         }
       } finally {
         if (region && scene.regions.get(region.id)) await region.delete();
