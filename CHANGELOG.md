@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.10.1
+- Live self-test only: the three checks that a Light stays on no longer wait a fixed 1.5 seconds and then look once. They now watch the whole 1.5 seconds and fail the moment the Light goes out. Play is unchanged.
+- Needs usedtp Logger 1.17.0, whose test kit runs the self-test only once Foundry has loaded and its page is in view, keeps the screen on during the run, and can run each suite 3 times to find unsteady steps.
+
 ## 1.10.0
 - New: casting dnd5e's own Darkness spell now puts out a Light whose light its 15-foot sphere overlaps (2024 PHB p.260). dnd5e 6.1.2 makes only the spell's area on the map when Darkness is cast; Light Cantrip reads that area (it knows the spell by its identifier "darkness", or by the area's name if the spell was deleted) and never changes or removes it. Moving the area, or lighting an object next to one, is checked too. Other spells' areas and hand-drawn areas end nothing. The setting "Darkness puts out Light" covers this too.
 - Live self-test: the "darkness" feature casts dnd5e's real Darkness spell 2 squares from the lit test archer and checks the Light ends, then removes the area and the spell.

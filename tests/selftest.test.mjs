@@ -11,7 +11,7 @@ await import("../scripts/main.mjs");
 await env.fire("init");
 const { suite } = await import("../scripts/selftest.mjs");
 
-/** Run fn while ticking fake time, so the steps' real waits (1.5 s pauses, waitFor) move on. */
+/** Run fn while ticking fake time, so the steps' waits (t.never windows, waitFor) move on. */
 async function ticking(fn) {
   let done = false;
   const run = Promise.resolve().then(fn).finally(() => { done = true; });
@@ -48,6 +48,11 @@ function runner(only) {
     waitFor: async (fn, { message = "waitFor" } = {}) => {
       for (let i = 0; i < 100; i++) { const v = fn(); if (v) return v; await env.wait(100); }
       throw new Error(`timed out: ${message}`);
+    },
+    // As the kit's t.never (logger 1.17.0): read fn every 100 ms for ms and fail the moment it is true.
+    never: async (fn, message, { ms = 1500 } = {}) => {
+      for (let waited = 0; waited <= ms; waited += 100) { if (fn()) throw new Error(`happened but must not: ${message}`); await env.wait(100); }
+      return true;
     },
     step: async (name, fn) => { steps.push(name); try { await ticking(fn); } catch (err) { fails.push(`${name}: ${err.message}`); } },
     feature: async (name, fn) => (only.includes(name) ? fn() : null)
